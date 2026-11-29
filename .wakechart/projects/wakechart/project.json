@@ -1,0 +1,52 @@
+{
+ "id": "wakechart",
+ "repo": "..",
+ "refs": [
+  "main"
+ ],
+ "disciplines": [
+  {
+   "name": "Viewer",
+   "paths": [
+    "src/wakechart/viewer/*"
+   ]
+  },
+  {
+   "name": "Tests",
+   "paths": [
+    "tests/*"
+   ]
+  },
+  {
+   "name": "CI & Action",
+   "paths": [
+    ".github/*",
+    "action.yml"
+   ]
+  },
+  {
+   "name": "Agent prompts & schema",
+   "paths": [
+    "src/wakechart/prompts/*",
+    "src/wakechart/schema/*",
+    "src/wakechart/templates/*",
+    "integrations/*",
+    "AGENTS.md",
+    ".wakechart/*"
+   ]
+  },
+  {
+   "name": "Docs",
+   "paths": [
+    "*.md",
+    "LICENSE"
+   ]
+  },
+  {
+   "name": "CLI",
+   "paths": [
+    "*"
+   ]
+  }
+ ]
+}

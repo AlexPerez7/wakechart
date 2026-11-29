@@ -1,0 +1,272 @@
+{
+ "schema": 1,
+ "project": {
+  "id": "wakechart",
+  "name": "wakechart",
+  "subtitle": "Phase roadmaps from git history",
+  "summary": "wakechart's own roadmap, built with wakechart. It started as a prototype for a game-port project and became a reusable tool: a CLI that reads git, a Gantt viewer and instructions any AI agent can follow.",
+  "repo_url": "https://github.com/AlexPerez7/wakechart",
+  "lang": "en",
+  "now": ""
+ },
+ "session_gap_minutes": 90,
+ "lead_in_minutes": 20,
+ "teams": [
+  {
+   "id": "core",
+   "name": "CLI & data"
+  },
+  {
+   "id": "viewer",
+   "name": "Viewer"
+  },
+  {
+   "id": "agents",
+   "name": "AI agents"
+  },
+  {
+   "id": "ship",
+   "name": "Release & docs"
+  }
+ ],
+ "phases": [
+  {
+   "id": "F1",
+   "name": "Foundations",
+   "goal": "Read git without touching the repository and turn a roadmap JSON into one self-contained page."
+  },
+  {
+   "id": "F2",
+   "name": "Open source release",
+   "goal": "Anyone can install it, run it in CI and publish their roadmap."
+  },
+  {
+   "id": "F3",
+   "name": "More sources",
+   "goal": "Planned work comes from where teams already write it: issues, milestones, TODO files."
+  },
+  {
+   "id": "F4",
+   "name": "Viewer polish",
+   "goal": "Faster to read and to share."
+  }
+ ],
+ "deliverables": [
+  {
+   "id": "T001",
+   "phase": "F1",
+   "team": "core",
+   "status": "done",
+   "title": "Git extraction and page build",
+   "scope": "extract (commits, numstat per discipline, tags, branches; incremental), build (commit assignment by hash or rule, reconstructed intervals), new.",
+   "done_when": "wakechart all produces a page from any repository.",
+   "verification": "tests/test_cli.py: test_new_extract_build, test_reconstructed_dates.",
+   "commits": [
+    "57446bc"
+   ]
+  },
+  {
+   "id": "T002",
+   "phase": "F1",
+   "team": "viewer",
+   "status": "done",
+   "title": "Gantt viewer (EN/ES)",
+   "scope": "Five time scales, collapsible phases, teams tab, versions and notes views, detail modal, search, status filters, bundle import, deep links (#T001).",
+   "done_when": "The page works offline at desktop and phone widths.",
+   "verification": "CI parses the viewer script; checked visually on the pilot project.",
+   "depends": [
+    "T001"
+   ],
+   "commits": [
+    "bd1fe3e"
+   ]
+  },
+  {
+   "id": "T003",
+   "phase": "F1",
+   "team": "agents",
+   "status": "done",
+   "title": "Schema v1 and agent instructions",
+   "scope": "roadmap.schema.json, project templates, `wakechart prompt agent|new`.",
+   "done_when": "An agent can write a first roadmap from the prompt alone.",
+   "verification": "Pilot: a 184-commit game-port repository fully classified.",
+   "commits": [
+    "05ac7d1"
+   ]
+  },
+  {
+   "id": "T004",
+   "phase": "F2",
+   "team": "ship",
+   "status": "done",
+   "title": "Tests and CI",
+   "scope": "Unit tests on a throwaway git repository; Linux, Windows and macOS with Python 3.9 and 3.13.",
+   "done_when": "CI green on every push.",
+   "verification": "Local run: 8 tests OK. CI: pending first push.",
+   "commits": [
+    "27613dd"
+   ]
+  },
+  {
+   "id": "T005",
+   "phase": "F2",
+   "team": "ship",
+   "status": "done",
+   "title": "GitHub Action and demo on Pages",
+   "scope": "Composite action (workspace, project, out, strict), init command, Pages workflow publishing this roadmap.",
+   "done_when": "A repository gets its roadmap on GitHub Pages with one workflow.",
+   "verification": "Pending first run on GitHub.",
+   "depends": [
+    "T001"
+   ],
+   "commits": [
+    "cae85e8"
+   ]
+  },
+  {
+   "id": "T006",
+   "phase": "F2",
+   "team": "ship",
+   "status": "done",
+   "title": "README, AGENTS.md and Claude Code skill",
+   "scope": "English and Spanish README, contributor instructions for agents, a skill for Claude Code.",
+   "done_when": "A new user goes from install to a page by following the README.",
+   "verification": "Evidence in git.",
+   "commits": [
+    "22dbcc7"
+   ],
+   "match": {
+    "subject": "^(docs|readme)\b"
+   }
+  },
+  {
+   "id": "T007",
+   "phase": "F2",
+   "team": "agents",
+   "status": "in_progress",
+   "title": "Dogfooding: wakechart's own roadmap",
+   "scope": ".wakechart/ in this repository, kept up to date after each change.",
+   "done_when": "Every commit of this repository is classified.",
+   "verification": "wakechart -w .wakechart build --strict.",
+   "match": {
+    "subject": "roadmap|dogfood|\\.wakechart"
+   }
+  },
+  {
+   "id": "T008",
+   "phase": "F2",
+   "team": "ship",
+   "status": "committed",
+   "priority": "high",
+   "title": "Publish on GitHub and first tag",
+   "scope": "Public repository, Pages enabled, v0.1.0 tag so the action can be pinned (@v0).",
+   "done_when": "The live demo URL in the README works.",
+   "verification": "Demo URL responds; CI green.",
+   "depends": [
+    "T004",
+    "T005"
+   ],
+   "estimate": {
+    "start": "2026-11-30T10:00:00-03:00",
+    "end": "2026-11-30T20:00:00-03:00"
+   }
+  },
+  {
+   "id": "T009",
+   "phase": "F2",
+   "team": "ship",
+   "status": "committed",
+   "title": "Screenshots and a sample project",
+   "scope": "README screenshots and an example roadmap of a public repository.",
+   "done_when": "The README shows what the page looks like.",
+   "verification": "Images in docs/.",
+   "depends": [
+    "T008"
+   ],
+   "estimate": {
+    "start": "2026-12-01T10:00:00-03:00",
+    "end": "2026-12-02T20:00:00-03:00"
+   }
+  },
+  {
+   "id": "T010",
+   "phase": "F2",
+   "team": "ship",
+   "status": "provisional",
+   "title": "Release on PyPI",
+   "scope": "pipx install wakechart, trusted publishing from a workflow.",
+   "done_when": "pipx install wakechart works.",
+   "verification": "Install on a clean machine.",
+   "depends": [
+    "T008"
+   ],
+   "estimate": {
+    "start": "2026-12-03T10:00:00-03:00",
+    "end": "2026-12-04T20:00:00-03:00"
+   }
+  },
+  {
+   "id": "T011",
+   "phase": "F3",
+   "team": "core",
+   "status": "provisional",
+   "title": "GitHub issues and milestones as planned work",
+   "scope": "Optional import of open issues/milestones as committed or provisional deliverables, linked by number.",
+   "done_when": "A milestone shows up as a phase with its issues.",
+   "verification": "Tests with recorded API responses.",
+   "estimate": {
+    "start": "2026-12-07T10:00:00-03:00",
+    "end": "2026-12-14T20:00:00-03:00"
+   }
+  },
+  {
+   "id": "T012",
+   "phase": "F3",
+   "team": "core",
+   "status": "provisional",
+   "title": "TODO and ROADMAP file parsing",
+   "scope": "Read checklists from ROADMAP.md / TODO.md as candidate deliverables for the agent to confirm.",
+   "done_when": "Unchecked items appear as suggestions in the Notes view.",
+   "verification": "Unit tests.",
+   "estimate": {
+    "start": "2026-12-14T10:00:00-03:00",
+    "end": "2026-12-18T20:00:00-03:00"
+   }
+  },
+  {
+   "id": "T013",
+   "phase": "F4",
+   "team": "viewer",
+   "status": "provisional",
+   "title": "Light theme and print-friendly summary",
+   "scope": "Light palette following the system setting; one-page summary view.",
+   "done_when": "Readable in both themes.",
+   "verification": "Visual check.",
+   "estimate": {
+    "start": "2026-12-18T10:00:00-03:00",
+    "end": "2026-12-22T20:00:00-03:00"
+   }
+  },
+  {
+   "id": "T014",
+   "phase": "F4",
+   "team": "viewer",
+   "status": "provisional",
+   "title": "Dependency arrows and critical path",
+   "scope": "Draw depends links on the Gantt and highlight the path that sets the end date.",
+   "done_when": "Planned work shows what blocks the release.",
+   "verification": "Visual check on the pilot.",
+   "estimate": {
+    "start": "2026-12-22T10:00:00-03:00",
+    "end": "2026-12-30T20:00:00-03:00"
+   }
+  }
+ ],
+ "notes": [
+  {
+   "date": "2026-11-29",
+   "title": "Origin",
+   "body": "Built after a local prototype (ai-planner) used on a game-port repository with 184 commits. That prototype's history is not part of this repository."
+  }
+ ]
+}
