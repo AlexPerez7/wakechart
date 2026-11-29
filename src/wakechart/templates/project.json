@@ -1,0 +1,63 @@
+{
+ "id": "",
+ "repo": "",
+ "refs": [
+  "HEAD"
+ ],
+ "disciplines": [
+  {
+   "name": "Tests",
+   "paths": [
+    "test/*",
+    "tests/*",
+    "*_test.*",
+    "*.test.*",
+    "*.spec.*",
+    "spec/*"
+   ]
+  },
+  {
+   "name": "CI & packaging",
+   "paths": [
+    ".github/*",
+    ".gitlab-ci.yml",
+    "Dockerfile",
+    "package.json",
+    "package-lock.json",
+    "pnpm-lock.yaml",
+    "Cargo.toml",
+    "Cargo.lock",
+    "pyproject.toml",
+    "pubspec.yaml",
+    "*.gradle*"
+   ]
+  },
+  {
+   "name": "Docs",
+   "paths": [
+    "*.md",
+    "*.rst",
+    "*.txt",
+    "docs/*"
+   ]
+  },
+  {
+   "name": "Assets",
+   "paths": [
+    "*.png",
+    "*.jpg",
+    "*.svg",
+    "*.ico",
+    "*.gif",
+    "*.webp",
+    "assets/*"
+   ]
+  },
+  {
+   "name": "Code",
+   "paths": [
+    "*"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,241 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://github.com/AlexPerez7/wakechart/schema/roadmap.schema.json",
+ "title": "wakechart roadmap v1",
+ "description": "Written by an AI agent (Claude Code, Codex, Gemini CLI) or a person. Fields starting with _ are added by wakechart at build time and are never written by hand.",
+ "type": "object",
+ "required": [
+  "schema",
+  "project",
+  "phases",
+  "deliverables"
+ ],
+ "properties": {
+  "schema": {
+   "const": 1
+  },
+  "project": {
+   "type": "object",
+   "required": [
+    "id",
+    "name"
+   ],
+   "properties": {
+    "id": {
+     "type": "string",
+     "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "name": {
+     "type": "string"
+    },
+    "subtitle": {
+     "type": "string"
+    },
+    "summary": {
+     "type": "string"
+    },
+    "repo_url": {
+     "type": "string",
+     "description": "Base URL used to link commits and releases (https://github.com/owner/repo)."
+    },
+    "now": {
+     "type": "string",
+     "format": "date-time",
+     "description": "Position of the 'Now' marker. Leave empty to use the build time."
+    },
+    "lang": {
+     "enum": [
+      "en",
+      "es"
+     ],
+     "default": "en",
+     "description": "Viewer language (the viewer can switch it too)."
+    }
+   }
+  },
+  "session_gap_minutes": {
+   "type": "integer",
+   "minimum": 1,
+   "default": 90,
+   "description": "Largest gap between two commits of the same work session."
+  },
+  "lead_in_minutes": {
+   "type": "integer",
+   "minimum": 0,
+   "default": 20,
+   "description": "Time assumed before the first commit of a session."
+  },
+  "teams": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "id",
+     "name"
+    ],
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "phases": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "id",
+     "name"
+    ],
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "goal": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "deliverables": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "id",
+     "phase",
+     "status",
+     "title"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^T[0-9]{3,}$",
+      "description": "Stable: never renumbered."
+     },
+     "phase": {
+      "type": "string"
+     },
+     "team": {
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "done",
+       "in_progress",
+       "committed",
+       "provisional"
+      ]
+     },
+     "priority": {
+      "enum": [
+       "high",
+       "medium",
+       "low"
+      ]
+     },
+     "title": {
+      "type": "string"
+     },
+     "scope": {
+      "type": "string",
+      "description": "What it includes."
+     },
+     "done_when": {
+      "type": "string",
+      "description": "Acceptance criteria."
+     },
+     "verification": {
+      "type": "string",
+      "description": "How it was (or will be) checked. Only real evidence for finished work."
+     },
+     "source": {
+      "type": "string",
+      "description": "Repository document it comes from (for planned work)."
+     },
+     "depends": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "target_version": {
+      "type": "string"
+     },
+     "commits": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 7
+      },
+      "description": "Commit hashes (short or full). They take precedence over match."
+     },
+     "match": {
+      "type": "object",
+      "description": "Rule that assigns commits without listing them; applied in deliverable order, after explicit hashes.",
+      "properties": {
+       "subject": {
+        "type": "string",
+        "description": "Regular expression on the commit subject (case-insensitive)."
+       },
+       "from": {
+        "type": "string",
+        "format": "date-time"
+       },
+       "to": {
+        "type": "string",
+        "format": "date-time"
+       }
+      }
+     },
+     "estimate": {
+      "type": "object",
+      "required": [
+       "start",
+       "end"
+      ],
+      "description": "Only for work without commits: dates proposed by the AI.",
+      "properties": {
+       "start": {
+        "type": "string",
+        "format": "date-time"
+       },
+       "end": {
+        "type": "string",
+        "format": "date-time"
+       }
+      }
+     }
+    }
+   }
+  },
+  "notes": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "title",
+     "body"
+    ],
+    "properties": {
+     "date": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "body": {
+      "type": "string"
+     }
+    }
+   }
+  }
+ }
+}

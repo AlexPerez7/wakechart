@@ -1,0 +1,41 @@
+{
+ "schema": 1,
+ "project": {
+  "id": "",
+  "name": "",
+  "subtitle": "",
+  "summary": "",
+  "repo_url": "",
+  "lang": "en",
+  "now": ""
+ },
+ "session_gap_minutes": 90,
+ "lead_in_minutes": 20,
+ "teams": [
+  {
+   "id": "core",
+   "name": "Core"
+  }
+ ],
+ "phases": [
+  {
+   "id": "F1",
+   "name": "Unsorted history",
+   "goal": "Every commit lands here until an agent proposes real phases."
+  }
+ ],
+ "deliverables": [
+  {
+   "id": "T001",
+   "phase": "F1",
+   "team": "core",
+   "status": "done",
+   "title": "Unsorted history",
+   "scope": "All commits until the roadmap is written.",
+   "match": {
+    "subject": "."
+   }
+  }
+ ],
+ "notes": []
+}
