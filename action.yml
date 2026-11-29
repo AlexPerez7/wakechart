@@ -1,0 +1,54 @@
+name: wakechart
+description: Build a phase roadmap with an interactive Gantt chart from this repository's git history.
+author: AlexPerez7
+branding:
+  icon: bar-chart-2
+  color: blue
+
+inputs:
+  workspace:
+    description: Folder with projects/ (created by `wakechart init`).
+    default: .wakechart
+  project:
+    description: Project id. Empty builds every project in the workspace.
+    default: ""
+  out:
+    description: Output folder for the generated pages.
+    default: _site
+  strict:
+    description: Fail when commits are not assigned to any deliverable.
+    default: "false"
+  python-version:
+    description: Python version used to run wakechart.
+    default: "3.12"
+
+outputs:
+  out:
+    description: Folder with the generated pages.
+    value: ${{ inputs.out }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+    - name: Install wakechart
+      shell: bash
+      run: python -m pip install --quiet "${{ github.action_path }}"
+    - name: Build roadmap
+      shell: bash
+      env:
+        WS: ${{ inputs.workspace }}
+        PROJECT: ${{ inputs.project }}
+        OUT: ${{ inputs.out }}
+        STRICT: ${{ inputs.strict }}
+      run: |
+        if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
+          echo "::warning::Shallow clone: wakechart only sees part of the history. Use actions/checkout with fetch-depth: 0."
+        fi
+        args=(-w "$WS" all)
+        [ -n "$PROJECT" ] && args+=("$PROJECT")
+        args+=(--out "$OUT" --index)
+        [ "$STRICT" = "true" ] && args+=(--strict)
+        wakechart "${args[@]}"
