@@ -41,6 +41,11 @@ def save_json(p: Path, data) -> None:
         f.write("\n")
 
 
+def write_text(p: Path, text: str) -> None:
+    with p.open("w", encoding="utf-8", newline="\n") as f:  # Path.write_text(newline=) needs 3.10
+        f.write(text)
+
+
 def asset(*parts: str) -> str:
     return resources.files("wakechart").joinpath(*parts).read_text(encoding="utf-8")
 
@@ -301,9 +306,8 @@ def build(ws: Workspace, pid: str, out_dir: Path | None = None, index: bool = Fa
     dest.mkdir(parents=True, exist_ok=True)
     lang = roadmap["project"].get("lang", "en")
     name = "index" if index else pid
-    (dest / f"{name}.html").write_text(STANDALONE_HEAD.format(lang=lang) + page + "\n</body>\n</html>\n",
-                                       encoding="utf-8", newline="\n")
-    (dest / f"{pid}.fragment.html").write_text(page, encoding="utf-8", newline="\n")
+    write_text(dest / f"{name}.html", STANDALONE_HEAD.format(lang=lang) + page + "\n</body>\n</html>\n")
+    write_text(dest / f"{pid}.fragment.html", page)
     save_json(dest / f"{pid}.bundle.json", bundle)
     out(f"{pid}: {stats['classified']}/{stats['total']} commits classified -> {dest / (name + '.html')}")
     if stats["unclassified"]:
