@@ -1,0 +1,419 @@
+"""wakechart: phase roadmaps reconstructed from git history, with an interactive Gantt viewer.
+
+The target repository is only read: `git log`, `git tag`, `git branch`, `git rev-parse`
+and `git status`. Everything wakechart writes goes to the workspace directory.
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import fnmatch
+import json
+import re
+import subprocess
+import sys
+from importlib import resources
+from pathlib import Path
+
+from . import __version__
+
+SCHEMA_VERSION = 1
+SEP = "\x1e"  # between commits
+FS = "\x1f"   # between header fields
+ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+
+
+class WakeError(Exception):
+    pass
+
+
+# ---------------------------------------------------------------- io helpers
+
+def load_json(p: Path):
+    with p.open(encoding="utf-8") as f:
+        return json.load(f)
+
+
+def save_json(p: Path, data) -> None:
+    p.parent.mkdir(parents=True, exist_ok=True)
+    with p.open("w", encoding="utf-8", newline="\n") as f:
+        json.dump(data, f, ensure_ascii=False, indent=1)
+        f.write("\n")
+
+
+def asset(*parts: str) -> str:
+    return resources.files("wakechart").joinpath(*parts).read_text(encoding="utf-8")
+
+
+def git(repo: Path, *args: str) -> str:
+    try:
+        r = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True,
+                           encoding="utf-8", errors="replace")
+    except FileNotFoundError:
+        raise WakeError("git is not installed or not in PATH")
+    if r.returncode != 0:
+        raise WakeError(f"git {' '.join(args)} failed in {repo}: {r.stderr.strip()}")
+    return r.stdout
+
+
+class Workspace:
+    def __init__(self, root: Path):
+        self.root = root.resolve()
+
+    def project_dir(self, pid: str) -> Path:
+        if not ID_RE.match(pid):
+            raise WakeError(f"invalid project id {pid!r}: use lowercase letters, digits and dashes")
+        return self.root / "projects" / pid
+
+    def files(self, pid: str):
+        d = self.project_dir(pid)
+        return d / "project.json", d / "git.json", d / "roadmap.json"
+
+    def repo_path(self, cfg: dict) -> Path:
+        p = Path(cfg["repo"])
+        return p if p.is_absolute() else (self.root / p).resolve()
+
+    def projects(self) -> list[str]:
+        d = self.root / "projects"
+        return sorted(p.name for p in d.iterdir() if (p / "roadmap.json").exists()) if d.exists() else []
+
+
+# ---------------------------------------------------------------- extract
+
+def classify(path: str, rules: list[dict]) -> str:
+    for rule in rules:
+        for pat in rule["paths"]:
+            if fnmatch.fnmatchcase(path, pat):
+                return rule["name"]
+    return "Other"
+
+
+def extract(ws: Workspace, pid: str, out=print) -> dict:
+    pj, gj, _ = ws.files(pid)
+    if not pj.exists():
+        raise WakeError(f"{pj} does not exist (run: wakechart new {pid} <repo>)")
+    cfg = load_json(pj)
+    repo = ws.repo_path(cfg)
+    refs = cfg.get("refs") or ["HEAD"]
+    rules = cfg.get("disciplines", [])
+
+    old = load_json(gj) if gj.exists() else {}
+    same_rules = old.get("rules") == rules
+    known = {c["hash"]: c for c in old.get("commits", [])} if same_rules else {}
+
+    fmt = FS.join(["%H", "%h", "%aI", "%an", "%s", "%P"])
+    log = git(repo, "log", *refs, "--no-renames", "--numstat", "--no-color",
+              f"--format={SEP}{fmt}")
+    commits, added = [], 0
+    for chunk in log.split(SEP)[1:]:
+        head, _, body = chunk.partition("\n")
+        h, short, date, author, subject, parents = head.split(FS)
+        if h in known:
+            commits.append(known[h])
+            continue
+        disc: dict[str, list[int]] = {}
+        files = 0
+        for line in body.strip().splitlines():
+            parts = line.split("\t")
+            if len(parts) != 3:
+                continue
+            a, d, path = parts
+            cur = disc.setdefault(classify(path, rules), [0, 0])
+            cur[0] += 0 if a == "-" else int(a)
+            cur[1] += 0 if d == "-" else int(d)
+            files += 1
+        commits.append({"hash": h, "short": short, "date": date, "author": author,
+                        "subject": subject, "merge": len(parents.split()) > 1,
+                        "files": files, "disciplines": disc})
+        added += 1
+    commits.sort(key=lambda c: c["date"])
+
+    tags = []
+    tag_fmt = FS.join(["%(refname:short)", "%(creatordate:iso-strict)", "%(*objectname)", "%(objectname)"])
+    for line in git(repo, "tag", f"--format={tag_fmt}").splitlines():
+        name, date, peeled, obj = line.split(FS)
+        tags.append({"name": name, "date": date, "commit": peeled or obj})
+    tags.sort(key=lambda t: t["date"])
+
+    branches = []
+    br_fmt = FS.join(["%(refname:short)", "%(objectname:short)", "%(committerdate:iso-strict)", "%(HEAD)"])
+    for line in git(repo, "branch", f"--format={br_fmt}").splitlines():
+        name, obj, date, cur = line.split(FS)
+        branches.append({"name": name, "commit": obj, "date": date, "current": cur == "*"})
+
+    data = {
+        "schema": SCHEMA_VERSION,
+        "project": pid,
+        "extracted_at": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
+        "refs": refs,
+        "rules": rules,
+        "head": git(repo, "rev-parse", "--short", "HEAD").strip(),
+        "dirty_files": len(git(repo, "status", "--porcelain").splitlines()),
+        "branches": branches,
+        "tags": tags,
+        "commits": commits,
+    }
+    save_json(gj, data)
+    out(f"{pid}: {len(commits)} commits ({added} new), {len(tags)} tags, {len(branches)} branches")
+    return data
+
+
+# ---------------------------------------------------------------- build
+
+def parse(d: str) -> dt.datetime:
+    v = dt.datetime.fromisoformat(d.replace("Z", "+00:00"))
+    return v if v.tzinfo else v.astimezone()
+
+
+def validate(roadmap: dict) -> None:
+    if roadmap.get("schema") != SCHEMA_VERSION:
+        raise WakeError(f"roadmap schema is {roadmap.get('schema')!r}, expected {SCHEMA_VERSION}")
+    for key in ("project", "phases", "deliverables"):
+        if key not in roadmap:
+            raise WakeError(f"roadmap is missing {key!r}")
+    ids = [it.get("id") for it in roadmap["deliverables"]]
+    dup = sorted({i for i in ids if ids.count(i) > 1})
+    if dup:
+        raise WakeError(f"duplicate deliverable ids: {dup}")
+    phases = {p["id"] for p in roadmap["phases"]}
+    teams = {t["id"] for t in roadmap.get("teams", [])}
+    statuses = {"done", "in_progress", "committed", "provisional"}
+    for it in roadmap["deliverables"]:
+        where = it.get("id", "?")
+        for k in ("id", "phase", "status", "title"):
+            if not it.get(k):
+                raise WakeError(f"{where}: missing {k!r}")
+        if it["phase"] not in phases:
+            raise WakeError(f"{where}: unknown phase {it['phase']!r}")
+        if it.get("team") and teams and it["team"] not in teams:
+            raise WakeError(f"{where}: unknown team {it['team']!r}")
+        if it["status"] not in statuses:
+            raise WakeError(f"{where}: status must be one of {sorted(statuses)}")
+        for dep in it.get("depends", []):
+            if dep not in ids:
+                raise WakeError(f"{where}: unknown dependency {dep!r}")
+        if it.get("match", {}).get("subject"):
+            try:
+                re.compile(it["match"]["subject"])
+            except re.error as e:
+                raise WakeError(f"{where}: bad match.subject regex: {e}")
+
+
+def resolve(roadmap: dict, gitdata: dict, out=print) -> dict:
+    """Attach commits to deliverables and derive dates. Mutates roadmap; returns stats."""
+    commits = gitdata.get("commits", [])
+    by_prefix: dict[str, dict] = {}
+    for c in commits:
+        for n in range(7, 41):
+            by_prefix.setdefault(c["hash"][:n], c)
+
+    owner: dict[str, str] = {}
+    items = roadmap["deliverables"]
+    for it in items:  # 1) explicit hashes win
+        for h in it.get("commits", []):
+            c = by_prefix.get(h)
+            if c is None:
+                out(f"  warning: {it['id']} lists unknown commit {h}")
+            else:
+                owner.setdefault(c["hash"], it["id"])
+    for it in items:  # 2) match rules, in roadmap order
+        m = it.get("match")
+        if not m:
+            continue
+        rx = re.compile(m["subject"], re.I) if m.get("subject") else None
+        lo = parse(m["from"]) if m.get("from") else None
+        hi = parse(m["to"]) if m.get("to") else None
+        for c in commits:
+            if c["hash"] in owner:
+                continue
+            d = parse(c["date"])
+            if (lo and d < lo) or (hi and d > hi) or (rx and not rx.search(c["subject"])):
+                continue
+            owner[c["hash"]] = it["id"]
+
+    # Reconstructed interval of each commit: from the previous commit when the gap is short
+    # (same work session), otherwise a fixed lead-in. An approximation, not effort.
+    gap_max = dt.timedelta(minutes=roadmap.get("session_gap_minutes", 90))
+    lead = dt.timedelta(minutes=roadmap.get("lead_in_minutes", 20))
+    span, prev = {}, None
+    for c in commits:
+        d = parse(c["date"])
+        start = prev if prev is not None and dt.timedelta(0) <= d - prev <= gap_max else d - lead
+        span[c["hash"]] = (start, d)
+        prev = d
+
+    per_item: dict[str, list[dict]] = {}
+    for c in commits:
+        if c["hash"] in owner:
+            per_item.setdefault(owner[c["hash"]], []).append(c)
+
+    for it in items:
+        cs = per_item.get(it["id"], [])
+        it["_commits"] = [{"hash": c["short"], "date": c["date"], "subject": c["subject"],
+                           "author": c.get("author"), "start": span[c["hash"]][0].isoformat(),
+                           "disciplines": c["disciplines"]} for c in cs]
+        if cs:
+            tot: dict[str, list[int]] = {}
+            for c in cs:
+                for k, (a, dl) in c["disciplines"].items():
+                    t = tot.setdefault(k, [0, 0])
+                    t[0] += a
+                    t[1] += dl
+            it["_lines"] = tot
+            it["_dates"] = {"kind": "reconstructed",
+                            "start": min(span[c["hash"]][0] for c in cs).isoformat(),
+                            "end": max(parse(c["date"]) for c in cs).isoformat(),
+                            "first_commit": cs[0]["date"], "last_commit": cs[-1]["date"]}
+        elif it.get("estimate"):
+            it["_dates"] = {"kind": "estimate", "start": it["estimate"]["start"], "end": it["estimate"]["end"]}
+        else:
+            it["_dates"] = {"kind": "unknown"}
+
+    unclassified = [{"hash": c["short"], "date": c["date"], "subject": c["subject"]}
+                    for c in commits if c["hash"] not in owner]
+    return {"classified": len(owner), "total": len(commits), "unclassified": unclassified}
+
+
+STANDALONE_HEAD = (
+    '<!doctype html>\n<html lang="{lang}">\n<head>\n<meta charset="utf-8">\n'
+    '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
+    '<style>body{{margin:0}}[hidden]{{display:none!important}}</style>\n</head>\n<body>\n')
+
+
+def build(ws: Workspace, pid: str, out_dir: Path | None = None, index: bool = False, out=print) -> dict:
+    _, gj, rj = ws.files(pid)
+    if not rj.exists():
+        raise WakeError(f"{rj} does not exist")
+    roadmap = load_json(rj)
+    validate(roadmap)
+    gitdata = load_json(gj) if gj.exists() else {}
+    stats = resolve(roadmap, gitdata, out)
+    bundle = {
+        "wakechart": __version__,
+        "roadmap": roadmap,
+        "git": {k: gitdata.get(k) for k in ("extracted_at", "head", "dirty_files", "branches", "tags", "refs")},
+        "stats": stats,
+        "built_at": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
+    }
+    payload = json.dumps(bundle, ensure_ascii=False).replace("</", "<\\/")
+    page = asset("viewer", "template.html").replace("/*__WAKECHART_DATA__*/null", payload)
+    dest = (out_dir or ws.root / "dist").resolve()
+    dest.mkdir(parents=True, exist_ok=True)
+    lang = roadmap["project"].get("lang", "en")
+    name = "index" if index else pid
+    (dest / f"{name}.html").write_text(STANDALONE_HEAD.format(lang=lang) + page + "\n</body>\n</html>\n",
+                                       encoding="utf-8", newline="\n")
+    (dest / f"{pid}.fragment.html").write_text(page, encoding="utf-8", newline="\n")
+    save_json(dest / f"{pid}.bundle.json", bundle)
+    out(f"{pid}: {stats['classified']}/{stats['total']} commits classified -> {dest / (name + '.html')}")
+    if stats["unclassified"]:
+        out(f"  {len(stats['unclassified'])} unclassified commits:")
+        for u in stats["unclassified"][:20]:
+            out(f"  ? {u['hash']} {u['date'][:16]} {u['subject'][:90]}")
+        if len(stats["unclassified"]) > 20:
+            out(f"  ... and {len(stats['unclassified']) - 20} more (see the Notes view)")
+    return bundle
+
+
+# ---------------------------------------------------------------- scaffolding
+
+def new(ws: Workspace, pid: str, repo: str, name: str | None = None, lang: str = "en", out=print) -> None:
+    pj, _, rj = ws.files(pid)
+    if pj.exists():
+        raise WakeError(f"{pj} already exists")
+    repo_p = Path(repo)
+    abs_repo = repo_p if repo_p.is_absolute() else (Path.cwd() / repo_p).resolve()
+    git(abs_repo, "rev-parse", "--git-dir")  # fails early if it is not a repository
+    try:  # store the path relative to the workspace when possible (portable, no personal paths)
+        stored = Path(abs_repo).relative_to(ws.root).as_posix() or "."
+    except ValueError:
+        import os
+        try:
+            stored = Path(os.path.relpath(abs_repo, ws.root)).as_posix()
+        except ValueError:  # different drive on Windows
+            stored = str(abs_repo)
+    cfg = json.loads(asset("templates", "project.json"))
+    cfg["id"], cfg["repo"] = pid, stored
+    save_json(pj, cfg)
+    if not rj.exists():
+        r = json.loads(asset("templates", "roadmap.json"))
+        r["project"].update({"id": pid, "name": name or pid, "lang": lang})
+        save_json(rj, r)
+    out(f"created {pj.parent}")
+    out(f"next: wakechart -w {ws.root} all {pid}")
+
+
+def init(repo: Path, lang: str, out=print) -> None:
+    """Set up a .wakechart workspace inside the current repository (for CI / GitHub Pages)."""
+    top = Path(git(repo, "rev-parse", "--show-toplevel").strip())
+    ws = Workspace(top / ".wakechart")
+    pid = re.sub(r"[^a-z0-9-]+", "-", top.name.lower()).strip("-") or "project"
+    new(ws, pid, str(top), name=top.name, lang=lang, out=out)
+    gi = ws.root / ".gitignore"
+    if not gi.exists():
+        gi.write_text("dist/\nprojects/*/git.json\n", encoding="utf-8")
+    out(f"commit .wakechart/projects/{pid}/roadmap.json; git.json and dist/ are rebuilt")
+
+
+def prompt(kind: str) -> str:
+    return asset("prompts", "AGENT.md") if kind == "agent" else asset("prompts", "NEW_PROJECT.md")
+
+
+# ---------------------------------------------------------------- cli
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(prog="wakechart", description=__doc__.splitlines()[0])
+    ap.add_argument("--version", action="version", version=f"wakechart {__version__}")
+    ap.add_argument("-w", "--workspace", default=".", help="folder with projects/ and dist/ (default: current)")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    s = sub.add_parser("new", help="create projects/<id> for a repository")
+    s.add_argument("id"); s.add_argument("repo")
+    s.add_argument("--name"); s.add_argument("--lang", default="en", choices=["en", "es"])
+    s = sub.add_parser("init", help="create a .wakechart workspace inside the current repository")
+    s.add_argument("--lang", default="en", choices=["en", "es"])
+    for c in ("extract", "build", "all"):
+        s = sub.add_parser(c, help={"extract": "read git history (read-only) into git.json",
+                                     "build": "roadmap.json + git.json -> dist/<id>.html",
+                                     "all": "extract + build"}[c])
+        s.add_argument("id", nargs="?", help="project id (default: every project in the workspace)")
+        if c != "extract":
+            s.add_argument("--out", type=Path, help="output folder (default: <workspace>/dist)")
+            s.add_argument("--index", action="store_true", help="write index.html instead of <id>.html")
+            s.add_argument("--strict", action="store_true", help="fail if any commit is unclassified")
+    sub.add_parser("list", help="list projects in the workspace")
+    s = sub.add_parser("prompt", help="print the instructions for an AI agent")
+    s.add_argument("kind", nargs="?", default="agent", choices=["agent", "new"])
+
+    a = ap.parse_args(argv)
+    for stream in (sys.stdout, sys.stderr):  # commit subjects may hold any character
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
+    ws = Workspace(Path(a.workspace))
+    try:
+        if a.cmd == "new":
+            new(ws, a.id, a.repo, a.name, a.lang)
+        elif a.cmd == "init":
+            init(Path.cwd(), a.lang)
+        elif a.cmd == "list":
+            for p in ws.projects():
+                print(p)
+        elif a.cmd == "prompt":
+            sys.stdout.write(prompt(a.kind))
+        else:
+            ids = [a.id] if a.id else ws.projects()
+            if not ids:
+                raise WakeError(f"no projects in {ws.root / 'projects'}")
+            failed = False
+            for pid in ids:
+                if a.cmd in ("extract", "all"):
+                    extract(ws, pid)
+                if a.cmd in ("build", "all"):
+                    b = build(ws, pid, a.out, a.index and len(ids) == 1)
+                    failed |= bool(a.strict and b["stats"]["unclassified"])
+            if failed:
+                raise WakeError("unclassified commits (--strict)")
+    except WakeError as e:
+        print(f"wakechart: error: {e}", file=sys.stderr)
+        return 1
+    return 0
