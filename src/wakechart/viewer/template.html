@@ -1,0 +1,804 @@
+<title>wakechart</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* wakechart viewer. Layout: left rail (views) + main column; the Gantt is one scroll box with a sticky label column and a sticky time header. Single dark theme by design (mission-control look). */
+:root {
+  color-scheme: dark;
+  --bg: #07101a;
+  --panel: #0b1723;
+  --panel-2: #0e1d2c;
+  --row-alt: #0c1926;
+  --line: #172a3c;
+  --line-2: #22384e;
+  --fg: #d9e4ef;
+  --muted: #8397ab;
+  --dim: #546a80;
+  --accent: #7cc6f2;
+  --accent-ink: #062033;
+  --done: #7cc6f2;
+  --live: #ff5d22;
+  --prov: #93a7bb;
+  --plus: #4fd18b;
+  --minus: #f07272;
+  --f-display: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --labw: 300px;
+  --rowh: 31px;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--fg); font: 14px/1.45 var(--f-body); display: flex; min-height: 100%; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mono { font-family: var(--f-mono); }
+.num { font-variant-numeric: tabular-nums; }
+a { color: var(--accent); }
+
+/* rail */
+.rail {
+  width: 84px; flex: none; background: var(--panel); border-right: 1px solid var(--line);
+  display: flex; flex-direction: column; align-items: stretch; position: sticky; top: 0; height: 100vh;
+  padding-left: env(safe-area-inset-left, 0px);
+}
+.brand { font: 700 13px var(--f-display); letter-spacing: .14em; text-align: center; padding: 18px 4px 6px; overflow: hidden; text-overflow: ellipsis; }
+.brand::after { content: ""; display: block; width: 22px; height: 2px; background: var(--live); margin: 6px auto 0; }
+.rail nav { display: flex; flex-direction: column; margin-top: 18px; }
+.rail button {
+  background: none; border: 0; border-left: 2px solid transparent; padding: 14px 4px; display: flex; flex-direction: column;
+  align-items: center; gap: 6px; color: var(--muted); font: 600 11px var(--f-display); letter-spacing: .12em; text-transform: uppercase;
+}
+.rail button svg { width: 24px; height: 24px; }
+.rail button[aria-current="true"] { color: var(--accent); border-left-color: var(--accent); background: #0f2132; }
+.rail button:hover { color: var(--fg); }
+.rail .spacer { flex: 1; }
+.rail .lang { font: 600 11px var(--f-mono); letter-spacing: .08em; padding: 10px 4px 16px; }
+
+main {
+  flex: 1; min-width: 0; padding-block: 20px 32px;
+  padding-left: 24px; padding-right: max(24px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 18px;
+}
+
+/* header */
+.top { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 18px; }
+.panel { background: var(--panel); border: 1px solid var(--line); }
+.hero { padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; position: relative; }
+.hero .row1 { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.hero h1 { margin: 0; font: 700 30px/1 var(--f-display); letter-spacing: .04em; text-transform: uppercase; overflow-wrap: anywhere; }
+.hero .sub { color: var(--muted); margin: 0; max-width: 70ch; }
+.proj-select { background: var(--panel-2); border: 1px solid var(--line-2); padding: 4px 8px; font-size: 12px; max-width: 100%; }
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); }
+.kpi { background: var(--panel-2); padding: 10px 12px; }
+.kpi b { display: block; font: 600 24px/1.1 var(--f-display); font-variant-numeric: tabular-nums; }
+.kpi span { color: var(--muted); font: 600 11px var(--f-display); letter-spacing: .12em; text-transform: uppercase; }
+.bar-progress { height: 4px; background: var(--line-2); margin-top: 6px; }
+.bar-progress i { display: block; height: 100%; background: var(--done); }
+.corner { position: absolute; width: 10px; height: 10px; border-color: var(--line-2); border-style: solid; }
+.corner.tl { top: -1px; left: -1px; border-width: 2px 0 0 2px; } .corner.br { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
+
+.activity { padding: 14px 16px; display: flex; flex-direction: column; min-width: 0; }
+.h-label { font: 600 12px var(--f-display); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+.act-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.act-list li { display: grid; grid-template-columns: 74px 64px minmax(0, 1fr) auto; gap: 10px; align-items: baseline; padding: 5px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.act-list .t { color: var(--muted); font-family: var(--f-mono); font-size: 12px; }
+.act-list .h { color: var(--accent); font-family: var(--f-mono); font-size: 12px; }
+.act-list .s { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pm { font-family: var(--f-mono); font-size: 12px; white-space: nowrap; }
+.pm .p { color: var(--plus); } .pm .m { color: var(--minus); margin-left: 4px; }
+
+/* tabs + toolbar */
+.tabs { display: flex; border-bottom: 1px solid var(--line-2); }
+.tabs button {
+  background: none; border: 1px solid transparent; border-bottom: 0; padding: 10px 26px; color: var(--muted);
+  font: 700 15px var(--f-display); letter-spacing: .14em; text-transform: uppercase; margin-bottom: -1px;
+}
+.tabs button[aria-selected="true"] { color: var(--fg); background: var(--panel-2); border-color: var(--accent); border-bottom: 1px solid var(--panel-2); }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+.search { background: var(--panel); border: 1px solid var(--line-2); padding: 7px 10px; width: 220px; max-width: 100%; }
+.search::placeholder { color: var(--dim); }
+.btn { background: var(--panel); border: 1px solid var(--line-2); padding: 6px 12px; font: 600 13px var(--f-display); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.btn:hover { color: var(--fg); border-color: var(--dim); }
+.btn.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn.icon { padding: 6px 9px; line-height: 1; }
+.seg { display: flex; flex-wrap: wrap; }
+.seg .btn + .btn { border-left: 0; }
+.toolbar .grow { flex: 1; }
+select.btn { text-transform: none; letter-spacing: 0; font: 13px var(--f-body); }
+
+/* gantt */
+.gantt { position: relative; overflow: auto; max-height: min(72vh, 860px); border: 1px solid var(--line); background: var(--panel); overscroll-behavior: contain; margin-top: 12px; }
+.gcontent { position: relative; }
+.grow-r { display: flex; height: var(--rowh); border-bottom: 1px solid var(--line); }
+.grow-r.phase { background: var(--panel-2); }
+.grow-r.item:nth-child(even) { background: var(--row-alt); }
+.lab {
+  position: sticky; left: 0; z-index: 3; width: var(--labw); flex: none;
+  display: flex; align-items: center; gap: 8px; padding: 0 10px; border-right: 1px solid var(--line-2); min-width: 0;
+  background-color: var(--panel);
+}
+.grow-r.phase .lab { background-color: var(--panel-2); cursor: pointer; }
+.grow-r.item .lab { padding-left: 26px; cursor: pointer; }
+.grow-r.item:nth-child(even) .lab { background-color: var(--row-alt); }
+.lab .chev { width: 12px; flex: none; color: var(--muted); transition: transform .15s; }
+.grow-r.phase.open .chev { transform: rotate(90deg); }
+.lab .name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.grow-r.phase .name { font: 700 14px var(--f-display); letter-spacing: .08em; text-transform: uppercase; }
+.lab .cnt, .lab .id { color: var(--muted); font: 500 12px var(--f-mono); }
+.lab .sq { width: 7px; height: 7px; flex: none; background: var(--done); }
+.sq.committed { background: transparent; outline: 1px solid var(--done); } .sq.provisional { background: transparent; outline: 1px solid var(--prov); } .sq.in_progress { background: var(--live); }
+.lab:hover .name { color: #fff; }
+.track { position: relative; flex: none; height: 100%; }
+.ghead { position: sticky; top: 0; z-index: 5; display: flex; height: 50px; background: var(--panel); border-bottom: 1px solid var(--line-2); }
+.ghead .lab { align-items: flex-end; padding-bottom: 8px; font: 600 12px var(--f-display); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); z-index: 6; }
+.ghead .track { overflow: hidden; }
+.tick { position: absolute; bottom: 6px; transform: translateX(-50%); font: 500 12px var(--f-mono); color: var(--muted); white-space: nowrap; }
+.daylab { position: absolute; top: 6px; font: 700 12px var(--f-display); letter-spacing: .1em; text-transform: uppercase; color: var(--fg); white-space: nowrap; padding-left: 6px; border-left: 1px solid var(--line-2); }
+.grid { position: absolute; top: 0; bottom: 0; pointer-events: none; }
+.bar { position: absolute; top: 8px; height: calc(var(--rowh) - 16px); min-width: 3px; background: var(--done); cursor: pointer; }
+.grow-r.item .bar { top: 6px; height: calc(var(--rowh) - 12px); }
+.bar.in_progress { background: var(--live); }
+.bar.committed { background: rgba(124, 198, 242, .12); outline: 1px solid var(--done); outline-offset: -1px; }
+.bar.provisional { background: rgba(147, 167, 187, .06); outline: 1px dashed var(--prov); outline-offset: -1px; }
+.bar:hover { filter: brightness(1.15); }
+.blabel { position: absolute; top: 0; height: 100%; display: flex; align-items: center; padding-left: 8px; color: var(--muted); font-size: 13px; white-space: nowrap; pointer-events: none; }
+.now { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px dashed var(--live); z-index: 2; pointer-events: none; }
+.now::before { content: ""; position: absolute; top: 2px; left: -6px; width: 12px; height: 12px; background: var(--live); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; color: var(--muted); font-size: 13px; margin-top: 12px; }
+.legend button { background: none; border: 0; display: inline-flex; align-items: center; gap: 7px; padding: 2px 0; color: var(--muted); }
+.legend button[aria-pressed="false"] { opacity: .35; text-decoration: line-through; }
+.lg { width: 26px; height: 9px; display: inline-block; }
+.lg.done { background: var(--done); } .lg.in_progress { background: var(--live); }
+.lg.committed { outline: 1px solid var(--done); outline-offset: -1px; background: rgba(124,198,242,.12); } .lg.provisional { outline: 1px dashed var(--prov); outline-offset: -1px; }
+.lg.nowmark { width: 0; height: 14px; border-left: 1px dashed var(--live); margin: 0 6px; }
+.empty { padding: 30px; color: var(--muted); text-align: center; }
+
+/* versions + notes */
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 14px; }
+.card { background: var(--panel); border: 1px solid var(--line); padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.card h3 { margin: 0; font: 700 22px var(--f-display); letter-spacing: .06em; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.card h3.small { font-size: 18px; }
+.card h3 small { font: 500 12px var(--f-mono); color: var(--muted); letter-spacing: 0; }
+.card.future { border-style: dashed; }
+.card ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 3px; }
+.card li { display: flex; gap: 8px; font-size: 13px; min-width: 0; }
+.card li .id { color: var(--accent); font: 500 12px var(--f-mono); flex: none; cursor: pointer; background: none; border: 0; padding: 0; }
+.card li span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.meta { color: var(--muted); font-size: 13px; display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; }
+.prose p { margin: 0; }
+table.t { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.t th { text-align: left; font: 600 11px var(--f-display); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); padding: 6px 8px; border-bottom: 1px solid var(--line-2); }
+table.t td { padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.tw { overflow-x: auto; }
+.kind { display: inline-block; font: 600 11px var(--f-display); letter-spacing: .1em; text-transform: uppercase; padding: 1px 7px; border: 1px solid var(--line-2); color: var(--muted); }
+.kind.real { color: var(--done); border-color: var(--done); }
+.kind.reconstructed { color: #b7d7ec; border-style: dashed; }
+.kind.estimate { color: var(--prov); border-style: dotted; }
+.tools { display: flex; flex-wrap: wrap; gap: 8px; }
+.toast { position: fixed; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); background: var(--accent); color: var(--accent-ink); padding: 8px 14px; font-weight: 600; z-index: 50; }
+
+/* modal */
+.scrim { position: fixed; inset: 0; background: rgba(2, 7, 12, .72); z-index: 40; display: flex; align-items: flex-start; justify-content: center; padding: max(24px, env(safe-area-inset-top, 0px)) 16px 24px; overflow-y: auto; }
+.modal { width: min(1000px, 100%); background: var(--panel); border: 1px solid var(--line-2); }
+.m-head { display: flex; gap: 14px; align-items: flex-start; padding: 20px 22px 14px; border-bottom: 1px solid var(--line); }
+.m-head h2 { margin: 0; font: 700 28px/1.1 var(--f-display); letter-spacing: .02em; flex: 1; min-width: 0; text-wrap: balance; }
+.m-head h2 .mono { font-size: 18px; color: var(--muted); margin-right: 10px; font-weight: 400; }
+.m-tags { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; padding: 12px 22px; color: var(--muted); border-bottom: 1px solid var(--line); }
+.chip { font: 700 12px var(--f-display); letter-spacing: .12em; text-transform: uppercase; padding: 3px 9px; border: 1px solid var(--done); color: var(--done); }
+.chip.in_progress { border-color: var(--live); color: var(--live); } .chip.provisional { border-color: var(--prov); color: var(--prov); border-style: dashed; }
+.chip.committed { border-style: dashed; }
+.x { background: none; border: 1px solid var(--line-2); width: 34px; height: 34px; color: var(--muted); font-size: 18px; flex: none; }
+.m-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px; padding: 18px 22px 22px; }
+.m-body section { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.m-body h4 { margin: 0 0 4px; font: 600 12px var(--f-display); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.m-body p { margin: 0; }
+.art { aspect-ratio: 16 / 8; max-width: 100%; position: relative; background: radial-gradient(ellipse at 50% 40%, #12304a, #07121c 70%); border: 1px solid var(--line); overflow: hidden; }
+.art canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.art span { position: absolute; left: 10px; bottom: 8px; font: 500 12px var(--f-mono); color: var(--muted); }
+.kv { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 6px 12px; align-items: baseline; margin: 0; }
+.kv dt { color: var(--muted); } .kv dd { margin: 0; min-width: 0; }
+.dep { font: 500 12px var(--f-mono); border: 1px solid var(--line-2); background: var(--panel-2); color: var(--accent); padding: 2px 8px; margin: 0 6px 4px 0; }
+.hint { color: var(--muted); font-size: 12px; margin-top: 8px !important; }
+.disc { display: grid; grid-template-columns: 140px minmax(0, 1fr) auto; gap: 6px 12px; align-items: center; font-size: 13px; }
+.disc .track2 { height: 6px; background: var(--line); } .disc .track2 i { display: block; height: 100%; background: var(--done); }
+.commits { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; max-height: 300px; overflow-y: auto; }
+.commits li { font-size: 13px; line-height: 1.4; }
+.commits a { font-family: var(--f-mono); text-decoration: none; }
+.commits .d { color: var(--muted); font-family: var(--f-mono); font-size: 12px; margin: 0 6px; }
+
+@media (max-width: 900px) {
+  .top { grid-template-columns: minmax(0, 1fr); }
+  .m-body { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  :root { --labw: 150px; --rowh: 34px; }
+  body { flex-direction: column; }
+  .rail { width: 100%; height: auto; position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; flex-direction: row; align-items: center; border-right: 0; border-bottom: 1px solid var(--line); padding: 0 max(8px, env(safe-area-inset-right, 0px)) 0 max(8px, env(safe-area-inset-left, 0px)); }
+  .brand { padding: 0 8px; max-width: 90px; } .brand::after { display: none; }
+  .rail nav { flex-direction: row; margin: 0; }
+  .rail nav:first-of-type { flex: 1; }
+  .rail button { padding: 8px 8px; border-left: 0; border-bottom: 2px solid transparent; flex-direction: row; }
+  .rail button[aria-current="true"] { border-bottom-color: var(--accent); }
+  .rail button svg { width: 18px; height: 18px; }
+  .rail button .lbl { display: none; }
+  .rail .spacer { display: none; }
+  .rail .lang { padding: 8px; }
+  main { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hero h1 { font-size: 24px; }
+  .act-list li { grid-template-columns: 64px minmax(0, 1fr) auto; } .act-list .h { display: none; }
+  .tabs button { padding: 8px 14px; font-size: 13px; }
+  .search { width: 100%; }
+  .grow-r.item .lab { padding-left: 12px; } .lab .id { display: none; }
+  .disc { grid-template-columns: 100px minmax(0, 1fr) auto; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+</style>
+
+<aside class="rail" aria-label="Views">
+  <div class="brand" id="brand">WAKECHART</div>
+  <nav>
+    <button data-view="track" aria-current="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 6h10M4 12h16M4 18h7"/></svg><span class="lbl" data-t="vTrack"></span></button>
+    <button data-view="versions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 4v16M5 4h5v12H5M10 6h5v12h-5M15 4h4v16h-4"/></svg><span class="lbl" data-t="vVersions"></span></button>
+  </nav>
+  <div class="spacer"></div>
+  <nav>
+    <button data-view="notes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4" y="4" width="16" height="16"/><path d="M12 8v5M12 16v.5"/></svg><span class="lbl" data-t="vNotes"></span></button>
+    <button class="lang" id="langBtn" title="Language / Idioma">EN · ES</button>
+  </nav>
+</aside>
+
+<main id="main">
+  <div class="top">
+    <section class="panel hero">
+      <i class="corner tl"></i><i class="corner br"></i>
+      <div class="row1"><h1 id="pname">—</h1><select class="proj-select" id="projSel" data-ta="project"></select></div>
+      <p class="sub" id="psub"></p>
+      <div class="kpis" id="kpis"></div>
+    </section>
+    <section class="panel activity">
+      <h2 class="h-label" data-t="recent"></h2>
+      <ul class="act-list" id="activity"></ul>
+    </section>
+  </div>
+
+  <div id="view-track">
+    <div class="tabs" role="tablist">
+      <button role="tab" data-group="team" aria-selected="false" data-t="tTeams"></button>
+      <button role="tab" data-group="phase" aria-selected="true" data-t="tDeliverables"></button>
+    </div>
+    <div class="toolbar">
+      <input class="search" id="q" type="search">
+      <button class="btn icon" id="expandAll"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 3l4 4 4-4M3 7l4 4 4-4"/></svg></button>
+      <button class="btn icon" id="collapseAll"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 11l4-4 4 4M3 7l4-4 4 4"/></svg></button>
+      <div class="seg" id="scales"></div>
+      <select class="btn" id="teamSel"></select>
+      <span class="grow"></span>
+      <div class="seg"><button class="btn icon" id="prev">‹</button><button class="btn" id="nowBtn" data-t="now"></button><button class="btn icon" id="next">›</button></div>
+    </div>
+    <div class="gantt" id="gantt"><div class="gcontent" id="gcontent"></div></div>
+    <div class="legend" id="legend"></div>
+  </div>
+
+  <div id="view-versions" hidden></div>
+  <div id="view-notes" hidden></div>
+</main>
+
+<div class="scrim" id="scrim" hidden></div>
+<div class="toast" id="toast" hidden></div>
+<input type="file" id="fileIn" accept=".json,application/json" hidden>
+
+<script>
+const EMBEDDED = /*__WAKECHART_DATA__*/null;
+
+const I18N = {
+  en: {
+    vTrack: "Tracking", vVersions: "Versions", vNotes: "Notes", project: "Project",
+    recent: "Recent activity · git", tTeams: "Teams", tDeliverables: "Deliverables",
+    search: "Search deliverables", expand: "Expand all", collapse: "Collapse all", prev: "Previous", next: "Next", now: "Now",
+    allTeams: "All teams", progress: "Progress", deliverables: "Deliverables", phases: "Phases", commits: "Commits", tags: "tags",
+    noCommits: "No commits imported yet.", phase: "Phase", headPhase: "Phase · done", headTeam: "Team · done",
+    noMatch: "No deliverable matches the search or the filters.", toggle: "Show or hide",
+    status: { done: "Done", in_progress: "In progress", committed: "Committed (estimate)", provisional: "Provisional (estimate)" },
+    statusShort: { done: "Done", in_progress: "In progress", committed: "Committed", provisional: "Provisional" },
+    kind: { real: "Real git timestamp", reconstructed: "Reconstructed interval", estimate: "AI estimate", unknown: "Unknown" },
+    priority: { high: "High priority", medium: "Medium priority", low: "Low priority" },
+    close: "Close", dates: "Dates", period: "Period", type: "Type", commitsL: "Commits", real: "Real", dependsOn: "Depends on", blocks: "Blocks",
+    noDate: "No date", est: "est.",
+    hintRecon: "The duration adds up the intervals between commits of the same session. It is not effort.",
+    hintEst: "Dates proposed by AI from the dependency order. No evidence in git yet.",
+    lines: "Disciplines · lines changed", includes: "What it includes", doneWhen: "Done when", verification: "Verification", source: "Source",
+    noCommitsYet: "No commits yet.",
+    vHead: "Versions · git tags", closed: n => `${n} deliverable${n === 1 ? "" : "s"} closed`, release: "Release",
+    noneAtTag: "No deliverable closed exactly at this tag.", next_: "Next", estimated: "estimated", open: n => `${n} open deliverables`,
+    unreleased: "Unreleased", after: t => `after ${t}`, noVersion: "No version",
+    notes: "Notes", readDates: "How to read the dates",
+    dReal: "Author date of each commit, as stored in git.",
+    dRecon: (g, l) => `Bar from the previous commit of the same session (gap ≤ ${g} min) or ${l} min before. Not effort.`,
+    dEst: "Planned deliverables. Proposed dates, no evidence.", dUnk: "No commits and no estimate: no bar is drawn.",
+    origin: "Data source", refs: "Refs", head: "HEAD", uncommitted: n => `${n} uncommitted files`, extracted: "Extracted", built: "Built",
+    branches: "Branches", classified: "Classified", ofCommits: (a, b) => `${a} of ${b} commits`,
+    data: "Data", dataHelp: "The roadmap lives in projects/<id>/roadmap.json. Load another bundle or copy this one.",
+    import: "Import bundle", copyJson: "Copy JSON", copyMd: "Copy Markdown", reset: "Back to embedded",
+    realNow: "Use the browser's clock for “Now” (default: the roadmap's date)",
+    unclassified: "Unclassified commits", allClassified: "Every commit belongs to a deliverable. New commits that match no rule show up here for the agent to classify.",
+    date: "Date", subject: "Subject", copied: w => `${w} copied`, copyFail: "Could not copy", imported: n => `Bundle imported: ${n}`,
+    importFail: m => `Could not import: ${m}`, notBundle: "not a wakechart bundle", embedded: "embedded", importedTag: "imported",
+    noData: "No data. Build a roadmap with “wakechart all <id>” or import a bundle.", made: "Made with",
+    months: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+    days: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+    scale: { "6h": "6 h", "1d": "1 day", "3d": "3 days", "1w": "1 week", "1m": "1 month" }
+  },
+  es: {
+    vTrack: "Seguimiento", vVersions: "Versiones", vNotes: "Notas", project: "Proyecto",
+    recent: "Actividad reciente · git", tTeams: "Equipos", tDeliverables: "Entregables",
+    search: "Buscar entregables", expand: "Desplegar todo", collapse: "Plegar todo", prev: "Anterior", next: "Siguiente", now: "Ahora",
+    allTeams: "Todos los equipos", progress: "Progreso", deliverables: "Entregables", phases: "Fases", commits: "Commits", tags: "tags",
+    noCommits: "Sin commits importados todavía.", phase: "Fase", headPhase: "Fase · hechas", headTeam: "Equipo · hechas",
+    noMatch: "Ningún entregable coincide con la búsqueda o los filtros.", toggle: "Mostrar u ocultar",
+    status: { done: "Hecho", in_progress: "En curso", committed: "Comprometido (estimado)", provisional: "Provisional (estimado)" },
+    statusShort: { done: "Hecho", in_progress: "En curso", committed: "Comprometido", provisional: "Provisional" },
+    kind: { real: "Timestamp real de git", reconstructed: "Intervalo reconstruido", estimate: "Estimación IA", unknown: "Desconocido" },
+    priority: { high: "Prioridad alta", medium: "Prioridad media", low: "Prioridad baja" },
+    close: "Cerrar", dates: "Fechas", period: "Periodo", type: "Tipo", commitsL: "Commits", real: "Real", dependsOn: "Depende de", blocks: "Bloquea a",
+    noDate: "Sin fecha", est: "est.",
+    hintRecon: "La duración suma los intervalos entre commits de una misma sesión. No es tiempo efectivo de trabajo.",
+    hintEst: "Fechas propuestas por IA a partir del orden de dependencias. Sin evidencia en git todavía.",
+    lines: "Disciplinas · líneas cambiadas", includes: "Qué incluye", doneWhen: "Hecho cuando", verification: "Verificación", source: "Fuente",
+    noCommitsYet: "Sin commits todavía.",
+    vHead: "Versiones · etiquetas de git", closed: n => `${n} entregable${n === 1 ? "" : "s"} cerrado${n === 1 ? "" : "s"}`, release: "Release",
+    noneAtTag: "Sin entregables cerrados exactamente en esta etiqueta.", next_: "Próxima", estimated: "estimado", open: n => `${n} entregables abiertos`,
+    unreleased: "Sin publicar", after: t => `después de ${t}`, noVersion: "Sin versión",
+    notes: "Notas", readDates: "Cómo leer las fechas",
+    dReal: "Fecha de autor de cada commit, tal como está en git.",
+    dRecon: (g, l) => `Barra desde el commit anterior de la misma sesión (hueco ≤ ${g} min) o ${l} min antes. No es tiempo efectivo.`,
+    dEst: "Entregables futuros. Fechas propuestas, sin evidencia.", dUnk: "Sin commits ni estimación: no se dibuja barra.",
+    origin: "Origen de los datos", refs: "Refs", head: "HEAD", uncommitted: n => `${n} ficheros sin commit`, extracted: "Extraído", built: "Generado",
+    branches: "Ramas", classified: "Clasificados", ofCommits: (a, b) => `${a} de ${b} commits`,
+    data: "Datos", dataHelp: "El roadmap vive en projects/<id>/roadmap.json. Aquí puedes cargar otro bundle o copiar el actual.",
+    import: "Importar bundle", copyJson: "Copiar JSON", copyMd: "Copiar Markdown", reset: "Volver al incrustado",
+    realNow: "Usar la hora del navegador como «Ahora» (por defecto, la del roadmap)",
+    unclassified: "Commits sin clasificar", allClassified: "Todos los commits están asignados a un entregable. Los commits nuevos que no casen con ninguna regla aparecerán aquí para que el agente los clasifique.",
+    date: "Fecha", subject: "Asunto", copied: w => `${w} copiado`, copyFail: "No se pudo copiar", imported: n => `Bundle importado: ${n}`,
+    importFail: m => `No se pudo importar: ${m}`, notBundle: "no es un bundle de wakechart", embedded: "incrustado", importedTag: "importado",
+    noData: "No hay datos. Genera un roadmap con «wakechart all <id>» o importa un bundle.", made: "Hecho con",
+    months: ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic"],
+    days: ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"],
+    scale: { "6h": "6 h", "1d": "1 día", "3d": "3 días", "1w": "1 semana", "1m": "1 mes" }
+  }
+};
+const SCALES = [
+  { id: "6h", win: 6 * 36e5, tick: 30 * 6e4, lab: 60 * 6e4 },
+  { id: "1d", win: 24 * 36e5, tick: 36e5, lab: 2 * 36e5 },
+  { id: "3d", win: 72 * 36e5, tick: 3 * 36e5, lab: 6 * 36e5 },
+  { id: "1w", win: 7 * 864e5, tick: 6 * 36e5, lab: 864e5 },
+  { id: "1m", win: 30 * 864e5, tick: 864e5, lab: 2 * 864e5 }
+];
+const STATUSES = ["done", "in_progress", "committed", "provisional"];
+
+/* ---------- storage (best effort: may be unavailable) ---------- */
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("wakechart:" + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem("wakechart:" + k, JSON.stringify(v)); } catch {} }
+};
+
+/* ---------- helpers ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const T = d => new Date(d).getTime();
+const pad = n => String(n).padStart(2, "0");
+let L = I18N.en;
+const hm = t => { const d = new Date(t); return pad(d.getHours()) + ":" + pad(d.getMinutes()); };
+const dshort = t => { const d = new Date(t); return d.getDate() + " " + L.months[d.getMonth()]; };
+const dlong = t => { const d = new Date(t); return L.days[d.getDay()] + ", " + d.getDate() + " " + L.months[d.getMonth()]; };
+const dfull = t => dshort(t) + ", " + hm(t);
+function dur(ms) {
+  const m = Math.round(ms / 6e4);
+  if (m < 60) return m + " min";
+  const h = Math.floor(m / 60), r = m % 60;
+  if (h < 24) return h + " h" + (r ? " " + r + " min" : "");
+  const d = Math.floor(h / 24), rh = h % 24;
+  return d + " d" + (rh ? " " + rh + " h" : "");
+}
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 2200); }
+const labw = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--labw")) || 300;
+const hashOf = s => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+
+/* ---------- data model ---------- */
+let B, R, items, byId, tags, range, now;
+
+function load(bundle) {
+  B = bundle; R = bundle.roadmap;
+  now = store.get("useRealNow", false) ? Date.now() : T(R.project.now || bundle.built_at || Date.now());
+  tags = (bundle.git?.tags || []).map(t => ({ ...t, t: T(t.date) })).sort((a, b) => a.t - b.t);
+  items = R.deliverables.map(d => {
+    const segs = [];
+    if (d._commits?.length) {
+      const raw = d._commits.map(c => [T(c.start), T(c.date)]).sort((a, b) => a[0] - b[0]);
+      for (const s of raw) {
+        const last = segs[segs.length - 1];
+        if (last && s[0] <= last[1] + 6e4) last[1] = Math.max(last[1], s[1]); else segs.push([s[0], Math.max(s[1], s[0] + 6e4)]);
+      }
+    } else if (d._dates?.kind === "estimate") segs.push([T(d._dates.start), T(d._dates.end)]);
+    const active = segs.reduce((a, s) => a + s[1] - s[0], 0);
+    let version = d.target_version || null;
+    if (!version && d.status === "done" && d._dates?.last_commit) {
+      const lc = T(d._dates.last_commit);
+      version = tags.find(t => t.t >= lc - 1000)?.name || "__unreleased";
+    }
+    const lines = Object.values(d._lines || {}).reduce((a, [p, m]) => [a[0] + p, a[1] + m], [0, 0]);
+    return { ...d, segs, active, version, lines, start: segs[0]?.[0], end: segs[segs.length - 1]?.[1] };
+  });
+  byId = Object.fromEntries(items.map(i => [i.id, i]));
+  const all = items.flatMap(i => i.segs.flat()).concat([now]);
+  const lo = new Date(Math.min(...all)); lo.setHours(0, 0, 0, 0); lo.setDate(lo.getDate() - 1);
+  const hi = new Date(Math.max(...all)); hi.setHours(0, 0, 0, 0); hi.setDate(hi.getDate() + 3);
+  range = [lo.getTime(), hi.getTime()];
+}
+
+/* ---------- UI state ---------- */
+const ui = {
+  view: store.get("view", "track"),
+  group: store.get("group", "phase"),
+  scale: store.get("scale", "1w"),
+  open: null,
+  statuses: new Set(store.get("statuses", STATUSES)),
+  team: "", q: "", lang: null
+};
+function persist() {
+  store.set("view", ui.view); store.set("group", ui.group); store.set("scale", ui.scale);
+  store.set("open:" + R.project.id, [...ui.open]); store.set("statuses", [...ui.statuses]);
+}
+function setLang(lang) {
+  ui.lang = I18N[lang] ? lang : "en"; L = I18N[ui.lang];
+  document.documentElement.lang = ui.lang;
+  document.querySelectorAll("[data-t]").forEach(el => el.textContent = L[el.dataset.t]);
+  $("#projSel").setAttribute("aria-label", L.project);
+  $("#q").placeholder = L.search; $("#q").setAttribute("aria-label", L.search);
+  $("#expandAll").title = L.expand; $("#expandAll").setAttribute("aria-label", L.expand);
+  $("#collapseAll").title = L.collapse; $("#collapseAll").setAttribute("aria-label", L.collapse);
+  $("#prev").setAttribute("aria-label", L.prev); $("#next").setAttribute("aria-label", L.next);
+  $("#langBtn").innerHTML = ui.lang === "en" ? "<b>EN</b> · es" : "en · <b>ES</b>";
+}
+
+/* ---------- header ---------- */
+function renderHeader() {
+  const p = R.project;
+  $("#pname").textContent = p.name; $("#brand").textContent = (p.name || "wakechart").split(/[-_ ]/)[0].toUpperCase();
+  document.title = p.name + " · roadmap";
+  $("#psub").textContent = p.summary || p.subtitle || "";
+  const done = items.filter(i => i.status === "done").length;
+  const phasesDone = R.phases.filter(ph => { const its = items.filter(i => i.phase === ph.id); return its.length && its.every(i => i.status === "done"); }).length;
+  const pct = items.length ? Math.round(done / items.length * 100) : 0;
+  $("#kpis").innerHTML = `
+    <div class="kpi"><b>${pct}%</b><span>${L.progress}</span><div class="bar-progress"><i style="width:${pct}%"></i></div></div>
+    <div class="kpi"><b class="num">${done}/${items.length}</b><span>${L.deliverables}</span></div>
+    <div class="kpi"><b class="num">${phasesDone}/${R.phases.length}</b><span>${L.phases}</span></div>
+    <div class="kpi"><b class="num">${B.stats?.total ?? 0}</b><span>${L.commits} · ${tags.length} ${L.tags}</span></div>`;
+  const recent = items.flatMap(i => i._commits || []).sort((a, b) => T(b.date) - T(a.date)).slice(0, 6);
+  $("#activity").innerHTML = recent.length ? recent.map(c => {
+    const [p2, m2] = Object.values(c.disciplines || {}).reduce((a, [x, y]) => [a[0] + x, a[1] + y], [0, 0]);
+    return `<li><span class="t">${dshort(T(c.date))} ${hm(T(c.date))}</span><span class="h">${esc(c.hash)}</span><span class="s" title="${esc(c.subject)}">${esc(c.subject)}</span><span class="pm num"><span class="p">+${p2}</span><span class="m">−${m2}</span></span></li>`;
+  }).join("") : `<li><span class="s">${L.noCommits}</span></li>`;
+}
+
+/* ---------- gantt ---------- */
+const scale = () => SCALES.find(s => s.id === ui.scale) || SCALES[3];
+let ppm = 1;
+
+function visibleItems() {
+  const q = ui.q.trim().toLowerCase();
+  return items.filter(i => ui.statuses.has(i.status) && (!ui.team || i.team === ui.team) &&
+    (!q || (i.id + " " + i.title + " " + (i.scope || "")).toLowerCase().includes(q)));
+}
+function groups() {
+  if (ui.group === "team") return (R.teams || []).map(t => ({ id: "team:" + t.id, name: t.name, filter: i => i.team === t.id }));
+  return R.phases.map((p, n) => ({ id: p.id, name: `${L.phase} ${n + 1} · ${p.name}`, filter: i => i.phase === p.id }));
+}
+const x = t => (t - range[0]) * ppm;
+const bars = it => it.segs.map(([a, b]) => `<div class="bar ${it.status}" data-id="${it.id}" style="left:${x(a)}px;width:${Math.max(3, (b - a) * ppm)}px" title="${esc(it.id + " · " + it.title)}"></div>`).join("");
+
+function renderGantt(keepCenter) {
+  const g = $("#gantt"), c = $("#gcontent"), lw = labw();
+  const viewW = Math.max(160, g.clientWidth - lw);
+  const center = keepCenter ? (g.scrollLeft + viewW / 2) / ppm + range[0] : null;
+  const sc = scale();
+  ppm = viewW / sc.win;
+  const trackW = (range[1] - range[0]) * ppm;
+  const vis = visibleItems(), searching = !!ui.q.trim();
+  let rows = "";
+  for (const gr of groups()) {
+    const its = vis.filter(gr.filter);
+    if (!its.length) continue;
+    const all = items.filter(gr.filter);
+    const open = searching || ui.open.has(gr.id);
+    rows += `<div class="grow-r phase ${open ? "open" : ""}" data-group="${esc(gr.id)}">
+      <div class="lab" role="button" tabindex="0" aria-expanded="${open}"><svg class="chev" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 2l4 4-4 4"/></svg><span class="name" title="${esc(gr.name)}">${esc(gr.name)}</span><span class="cnt num">${all.filter(i => i.status === "done").length}/${all.length}</span></div>
+      <div class="track" style="width:${trackW}px">${its.map(bars).join("")}</div></div>`;
+    if (open) for (const it of its) {
+      const last = it.segs[it.segs.length - 1];
+      const lbl = last ? `<div class="blabel" style="left:${x(last[1])}px">${esc(it.title)} · ${it._dates?.kind === "estimate" ? L.est + " " : ""}${dur(it.active)}</div>` : "";
+      rows += `<div class="grow-r item" data-id="${it.id}">
+        <div class="lab" role="button" tabindex="0"><span class="sq ${it.status}"></span><span class="id">${it.id}</span><span class="name" title="${esc(it.title)}">${esc(it.title)}</span></div>
+        <div class="track" style="width:${trackW}px">${bars(it)}${lbl}</div></div>`;
+    }
+  }
+  const tickPx = sc.tick * ppm, dayPx = 864e5 * ppm;
+  const gridBg = `repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px ${tickPx}px)` +
+    (sc.win <= 3 * 864e5 ? `, repeating-linear-gradient(90deg, var(--line-2) 0 1px, transparent 1px ${dayPx}px)` : "");
+  c.style.width = (lw + trackW) + "px";
+  c.innerHTML = `<div class="ghead"><div class="lab">${ui.group === "team" ? L.headTeam : L.headPhase}</div><div class="track" id="htrack" style="width:${trackW}px"></div></div>
+    <div style="position:relative">${rows || `<div class="empty" style="width:${g.clientWidth}px;position:sticky;left:0">${L.noMatch}</div>`}
+      <div class="grid" style="left:${lw}px;width:${trackW}px;background:${gridBg}"></div>
+      <div class="now" style="left:${lw + x(now)}px" title="${L.now}"></div></div>`;
+  if (center != null) g.scrollLeft = x(center) - viewW / 2;
+  renderTicks();
+}
+
+function renderTicks() {
+  const g = $("#gantt"), h = $("#htrack");
+  if (!h) return;
+  const sc = scale();
+  const t0 = range[0] + (g.scrollLeft - 200) / ppm, t1 = range[0] + (g.scrollLeft + g.clientWidth - labw() + 200) / ppm;
+  let html = "";
+  // thin labels out so they never collide on narrow screens
+  const step = sc.lab * Math.max(1, Math.ceil((sc.id === "1m" ? 48 : 44) / (sc.lab * ppm)));
+  if (sc.lab < 864e5 || sc.id === "1m") {
+    const start = Math.max(range[0], Math.floor((t0 - range[0]) / step) * step + range[0]);
+    for (let t = start; t <= Math.min(t1, range[1]); t += step)
+      html += `<span class="tick" style="left:${x(t)}px">${sc.lab >= 864e5 ? dshort(t) : hm(t)}</span>`;
+  }
+  const dayPx = 864e5 * ppm;
+  const dayStep = Math.max(1, Math.ceil((dayPx < 110 ? 64 : 110) / dayPx));
+  const day = new Date(Math.max(range[0], t0)); day.setHours(0, 0, 0, 0);
+  if (sc.id === "1m") day.setDate(1);
+  else if (dayStep > 1) day.setDate(day.getDate() - (Math.round((day - range[0]) / 864e5) % dayStep));
+  for (let t = day.getTime(); t <= t1; ) {
+    const d = new Date(t);
+    const lbl = sc.id === "1m" ? L.months[d.getMonth()] + " " + d.getFullYear() : dayPx < 110 ? dshort(t) : dlong(t);
+    html += `<span class="daylab" style="left:${x(t)}px">${lbl}</span>`;
+    if (sc.id === "1m") d.setMonth(d.getMonth() + 1); else d.setDate(d.getDate() + dayStep);
+    t = d.getTime();
+  }
+  h.innerHTML = html;
+}
+
+function scrollToNow(smooth) {
+  const g = $("#gantt");
+  g.scrollTo({ left: x(now) - (g.clientWidth - labw()) * 0.62, behavior: smooth ? "smooth" : "auto" });
+}
+
+function renderToolbar() {
+  $("#scales").innerHTML = SCALES.map(s => `<button class="btn ${s.id === ui.scale ? "on" : ""}" data-scale="${s.id}">${L.scale[s.id]}</button>`).join("");
+  $("#teamSel").setAttribute("aria-label", L.tTeams);
+  $("#teamSel").innerHTML = `<option value="">${L.allTeams}</option>` + (R.teams || []).map(t => `<option value="${esc(t.id)}" ${t.id === ui.team ? "selected" : ""}>${esc(t.name)}</option>`).join("");
+  document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.group === ui.group));
+  $("#legend").innerHTML = STATUSES.map(k => `<button data-status="${k}" aria-pressed="${ui.statuses.has(k)}" title="${L.toggle}"><i class="lg ${k}"></i>${L.status[k]}</button>`).join("") +
+    `<span style="display:inline-flex;align-items:center"><i class="lg nowmark"></i>${L.now} · ${dfull(now)}</span>`;
+}
+
+/* ---------- modal ---------- */
+function openItem(id) {
+  const it = byId[id]; if (!it) return;
+  const ph = R.phases.find(p => p.id === it.phase);
+  const team = (R.teams || []).find(t => t.id === it.team);
+  const kind = it._dates?.kind || "unknown";
+  const lines = Object.entries(it._lines || {}).map(([k, [p, m]]) => [k, p, m, p + m]).sort((a, b) => b[3] - a[3]);
+  const maxL = Math.max(1, ...lines.map(l => l[3]));
+  const repo = (R.project.repo_url || "").replace(/\/$/, "");
+  const deps = (it.depends || []).map(d => `<button class="dep" data-open="${esc(d)}">${esc(d)}</button>`).join("") || "—";
+  const blocks = items.filter(o => (o.depends || []).includes(id)).map(o => `<button class="dep" data-open="${o.id}">${o.id}</button>`).join("") || "—";
+  const commits = (it._commits || []).slice().reverse().map(c => `<li>${repo ? `<a href="${esc(repo)}/commit/${esc(c.hash)}" target="_blank" rel="noopener">${esc(c.hash)}</a>` : `<span class="mono">${esc(c.hash)}</span>`}<span class="d">${dfull(T(c.date))}</span>${esc(c.subject)}</li>`).join("");
+  const version = it.version === "__unreleased" ? L.unreleased : it.version;
+  const s = $("#scrim");
+  s.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="mt">
+    <div class="m-head"><h2 id="mt"><span class="mono">${esc(it.id)}</span>${esc(it.title)}</h2><button class="x" id="mclose" aria-label="${L.close}">×</button></div>
+    <div class="m-tags"><span class="chip ${it.status}">${it.status === "done" ? "✓ " : ""}${L.statusShort[it.status]}</span><span>${L.phase} ${R.phases.indexOf(ph) + 1} · ${esc(ph?.name)}</span>${team ? `<span>${esc(team.name)}</span>` : ""}${version ? `<span class="mono">${esc(version)}</span>` : ""}${it.priority ? `<span>${esc(L.priority[it.priority] || it.priority)}</span>` : ""}</div>
+    <div class="m-body">
+      <section>
+        <div class="art"><canvas id="art"></canvas><span>${esc(it.id)}</span></div>
+        <div><h4>${L.dates}</h4><dl class="kv">
+          <dt>${L.period}</dt><dd class="num">${it.segs.length ? `${dfull(it.start)} → ${dfull(it.end)} · ${dur(it.active)}` : L.noDate}</dd>
+          <dt>${L.type}</dt><dd><span class="kind ${kind}">${L.kind[kind]}</span></dd>
+          ${it._dates?.first_commit ? `<dt>${L.commitsL}</dt><dd class="num"><span class="kind real">${L.real}</span> ${dfull(T(it._dates.first_commit))} → ${dfull(T(it._dates.last_commit))}</dd>` : ""}
+          <dt>${L.dependsOn}</dt><dd>${deps}</dd>
+          <dt>${L.blocks}</dt><dd>${blocks}</dd>
+        </dl>
+        ${kind === "reconstructed" || kind === "estimate" ? `<p class="hint">${kind === "reconstructed" ? L.hintRecon : L.hintEst}</p>` : ""}</div>
+        ${lines.length ? `<div><h4>${L.lines}</h4><div class="disc">${lines.map(([k, p, m, t]) => `<span>${esc(k)}</span><span class="track2"><i style="width:${t / maxL * 100}%"></i></span><span class="pm num"><span class="p">+${p}</span><span class="m">−${m}</span></span>`).join("")}</div></div>` : ""}
+      </section>
+      <section>
+        <div><h4>${L.includes}</h4><p>${esc(it.scope || "—")}</p></div>
+        <div><h4>${L.doneWhen}</h4><p>${esc(it.done_when || "—")}</p></div>
+        <div><h4>${L.verification}</h4><p>${esc(it.verification || "—")}</p></div>
+        ${it.source ? `<div><h4>${L.source}</h4><p class="mono" style="font-size:12px">${esc(it.source)}</p></div>` : ""}
+        <div><h4>${L.commitsL}${it._commits?.length ? ` · ${it._commits.length}` : ""}</h4>${commits ? `<ul class="commits">${commits}</ul>` : `<p style="color:var(--muted)">${L.noCommitsYet}</p>`}</div>
+      </section>
+    </div></div>`;
+  s.hidden = false;
+  drawArt($("#art"), it);
+  $("#mclose").focus();
+}
+function closeModal() { $("#scrim").hidden = true; $("#scrim").innerHTML = ""; }
+
+function drawArt(cv, it) {
+  const r = cv.getBoundingClientRect(), dpr = devicePixelRatio || 1;
+  cv.width = r.width * dpr; cv.height = r.height * dpr;
+  const g = cv.getContext("2d"); g.scale(dpr, dpr);
+  let seed = hashOf(it.id);
+  const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+  for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(180,215,240,${rnd() * .5})`; g.fillRect(rnd() * r.width, rnd() * r.height, 1, 1); }
+  const cx = r.width / 2, cy = r.height / 2, s = Math.min(r.width, r.height) * .22;
+  g.strokeStyle = it.status === "done" ? "#7cc6f2" : it.status === "in_progress" ? "#ff5d22" : "#93a7bb";
+  g.lineWidth = 2.5; g.setLineDash(it.status === "provisional" ? [6, 5] : []);
+  const teamIdx = Math.max(0, (R.teams || []).findIndex(t => t.id === it.team));
+  const shape = ["chip", "glyph", "stack", "box", "target"][teamIdx % 5];
+  g.beginPath();
+  if (shape === "chip") { g.rect(cx - s, cy - s, 2 * s, 2 * s); g.rect(cx - s * .4, cy - s * .4, s * .8, s * .8); for (let k = -1; k <= 1; k++) { g.moveTo(cx + k * s * .5, cy - s); g.lineTo(cx + k * s * .5, cy - s * 1.4); g.moveTo(cx + k * s * .5, cy + s); g.lineTo(cx + k * s * .5, cy + s * 1.4); g.moveTo(cx - s, cy + k * s * .5); g.lineTo(cx - s * 1.4, cy + k * s * .5); g.moveTo(cx + s, cy + k * s * .5); g.lineTo(cx + s * 1.4, cy + k * s * .5); } }
+  if (shape === "glyph") { g.rect(cx - s * 1.2, cy - s * .8, s * 2.4, s * 1.6); g.moveTo(cx - s * .8, cy - s * .2); g.lineTo(cx + s * .8, cy - s * .2); g.moveTo(cx - s * .8, cy + s * .25); g.lineTo(cx + s * .3, cy + s * .25); }
+  if (shape === "stack") { for (let k = 0; k < 3; k++) { const y = cy - s * .9 + k * s * .7; g.moveTo(cx, y); g.lineTo(cx + s * 1.2, y + s * .4); g.lineTo(cx, y + s * .8); g.lineTo(cx - s * 1.2, y + s * .4); g.closePath(); } }
+  if (shape === "box") { g.rect(cx - s, cy - s * .7, 2 * s, s * 1.6); g.moveTo(cx - s, cy - s * .7); g.lineTo(cx - s * .6, cy - s * 1.1); g.lineTo(cx + s * 1.4, cy - s * 1.1); g.lineTo(cx + s, cy - s * .7); g.moveTo(cx + s * 1.4, cy - s * 1.1); g.lineTo(cx + s * 1.4, cy + s * .5); g.lineTo(cx + s, cy + s * .9); }
+  if (shape === "target") { g.arc(cx, cy, s, 0, 7); g.moveTo(cx + s * .5, cy); g.arc(cx, cy, s * .5, 0, 7); g.moveTo(cx - s * 1.4, cy); g.lineTo(cx + s * 1.4, cy); g.moveTo(cx, cy - s * 1.4); g.lineTo(cx, cy + s * 1.4); }
+  g.stroke();
+}
+
+/* ---------- versions ---------- */
+const idList = its => `<ul>${its.map(i => `<li><button class="id" data-open="${i.id}">${i.id}</button><span>${esc(i.title)}</span></li>`).join("")}</ul>`;
+function renderVersions() {
+  const byV = {};
+  for (const it of items) (byV[it.version || "__none"] = byV[it.version || "__none"] || []).push(it);
+  const repo = (R.project.repo_url || "").replace(/\/$/, "");
+  const cards = tags.slice().reverse().map(t => {
+    const its = byV[t.name] || [];
+    const ln = its.reduce((a, i) => [a[0] + i.lines[0], a[1] + i.lines[1]], [0, 0]);
+    return `<article class="card"><h3>${esc(t.name)}<small>${dfull(t.t)}</small></h3>
+      <p class="meta"><span>${L.closed(its.length)}</span>${its.length ? `<span class="pm num"><span class="p">+${ln[0]}</span><span class="m">−${ln[1]}</span></span>` : ""}${repo ? `<a href="${esc(repo)}/releases/tag/${encodeURIComponent(t.name)}" target="_blank" rel="noopener">${L.release}</a>` : ""}</p>
+      ${its.length ? idList(its) : `<p class="meta">${L.noneAtTag}</p>`}</article>`;
+  });
+  const open = items.filter(i => i.status !== "done"), unrel = byV.__unreleased || [];
+  $("#view-versions").innerHTML = `<h2 class="h-label">${L.vHead}</h2><div class="cards">
+    ${open.length ? `<article class="card future"><h3>${L.next_}<small>${L.estimated}</small></h3><p class="meta">${L.open(open.length)}</p>${idList(open)}</article>` : ""}
+    ${unrel.length ? `<article class="card"><h3>${L.unreleased}<small>${esc(tags.length ? L.after(tags.at(-1).name) : "")}</small></h3>${idList(unrel)}</article>` : ""}
+    ${cards.join("")}</div>`;
+}
+
+/* ---------- notes ---------- */
+function renderNotes() {
+  const g = B.git || {}, un = B.stats?.unclassified || [];
+  const notes = (R.notes || []).map(n => `<article class="card"><h3 class="small">${esc(n.title)}<small>${esc(n.date || "")}</small></h3><div class="prose"><p>${esc(n.body)}</p></div></article>`).join("");
+  $("#view-notes").innerHTML = `<h2 class="h-label">${L.notes}</h2><div class="cards">${notes}
+    <article class="card"><h3 class="small">${L.readDates}</h3><dl class="kv">
+      <dt><span class="kind real">${L.real}</span></dt><dd>${L.dReal}</dd>
+      <dt><span class="kind reconstructed">${L.kind.reconstructed.split(" ")[0]}</span></dt><dd>${L.dRecon(R.session_gap_minutes ?? 90, R.lead_in_minutes ?? 20)}</dd>
+      <dt><span class="kind estimate">${L.kind.estimate}</span></dt><dd>${L.dEst}</dd>
+      <dt><span class="kind">${L.kind.unknown}</span></dt><dd>${L.dUnk}</dd></dl></article>
+    <article class="card"><h3 class="small">${L.origin}</h3><dl class="kv">
+      <dt>${L.refs}</dt><dd class="mono" style="font-size:12px">${esc((g.refs || []).join(", ") || "—")}</dd>
+      <dt>${L.head}</dt><dd class="mono" style="font-size:12px">${esc(g.head || "—")}${g.dirty_files ? ` · ${L.uncommitted(g.dirty_files)}` : ""}</dd>
+      <dt>${L.extracted}</dt><dd>${g.extracted_at ? dfull(T(g.extracted_at)) : "—"}</dd>
+      <dt>${L.built}</dt><dd>${B.built_at ? dfull(T(B.built_at)) : "—"}</dd>
+      <dt>${L.branches}</dt><dd>${(g.branches || []).map(b => `<span class="mono" style="font-size:12px">${esc(b.name)}${b.current ? " *" : ""}</span>`).join("<br>") || "—"}</dd>
+      <dt>${L.classified}</dt><dd class="num">${L.ofCommits(B.stats?.classified ?? 0, B.stats?.total ?? 0)}</dd></dl></article>
+    <article class="card"><h3 class="small">${L.data}</h3>
+      <p class="meta">${esc(L.dataHelp)}</p>
+      <div class="tools"><button class="btn" id="imp">${L.import}</button><button class="btn" id="cpJson">${L.copyJson}</button><button class="btn" id="cpMd">${L.copyMd}</button>${EMBEDDED && B !== EMBEDDED ? `<button class="btn" id="reset">${L.reset}</button>` : ""}</div>
+      <label class="meta" style="align-items:center"><input type="checkbox" id="realNow" ${store.get("useRealNow", false) ? "checked" : ""}> ${L.realNow}</label>
+      <p class="meta">${L.made} <a href="https://github.com/AlexPerez7/wakechart" target="_blank" rel="noopener">wakechart</a>${B.wakechart ? " " + esc(B.wakechart) : ""}</p></article>
+    </div>
+    <h2 class="h-label" style="margin-top:18px">${L.unclassified} · ${un.length}</h2>
+    ${un.length ? `<div class="tw panel"><table class="t"><thead><tr><th>Commit</th><th>${L.date}</th><th>${L.subject}</th></tr></thead><tbody>${un.map(u => `<tr><td class="mono">${esc(u.hash)}</td><td class="num">${dfull(T(u.date))}</td><td>${esc(u.subject)}</td></tr>`).join("")}</tbody></table></div>` : `<p class="meta">${L.allClassified}</p>`}`;
+}
+
+function toMarkdown() {
+  let md = `# ${R.project.name} · roadmap\n\n${R.project.summary || ""}\n`;
+  R.phases.forEach((p, n) => {
+    md += `\n## ${L.phase} ${n + 1} · ${p.name}\n\n${p.goal ? p.goal + "\n\n" : ""}`;
+    for (const it of items.filter(i => i.phase === p.id))
+      md += `- [${it.status === "done" ? "x" : " "}] **${it.id}** ${it.title} (${L.statusShort[it.status]}${it.segs.length ? `, ${dshort(it.start)} → ${dshort(it.end)}` : ""})\n`;
+  });
+  return md;
+}
+async function copy(text, what) {
+  try { await navigator.clipboard.writeText(text); toast(L.copied(what)); }
+  catch {
+    const ta = document.createElement("textarea"); ta.value = text; document.body.append(ta); ta.select();
+    try { document.execCommand("copy"); toast(L.copied(what)); } catch { toast(L.copyFail); }
+    ta.remove();
+  }
+}
+
+/* ---------- views + projects ---------- */
+function setView(v) {
+  ui.view = v; persist();
+  document.querySelectorAll(".rail button[data-view]").forEach(b => b.setAttribute("aria-current", b.dataset.view === v));
+  $("#view-track").hidden = v !== "track"; $("#view-versions").hidden = v !== "versions"; $("#view-notes").hidden = v !== "notes";
+  if (v === "versions") renderVersions();
+  if (v === "notes") renderNotes();
+  if (v === "track") renderGantt(true);
+}
+function projects() {
+  const list = [];
+  if (EMBEDDED) list.push({ key: "embedded", name: `${EMBEDDED.roadmap.project.name} (${L.embedded})`, b: EMBEDDED });
+  for (const [k, b] of Object.entries(store.get("bundles", {}))) list.push({ key: k, name: `${b.roadmap.project.name} (${L.importedTag})`, b });
+  return list;
+}
+function renderAll() {
+  renderHeader(); renderToolbar();
+  $("#projSel").innerHTML = projects().map(p => `<option value="${esc(p.key)}" ${p.key === store.get("current", "embedded") ? "selected" : ""}>${esc(p.name)}</option>`).join("");
+  setView(ui.view);
+}
+function boot(bundle, key) {
+  load(bundle); store.set("current", key);
+  ui.open = new Set(store.get("open:" + R.project.id, null) || R.phases.filter(p => items.some(i => i.phase === p.id && i.status !== "done")).slice(0, 2).map(p => p.id));
+  setLang(store.get("lang", null) || R.project.lang || ((navigator.language || "en").startsWith("es") ? "es" : "en"));
+  renderAll();
+  renderGantt(false); scrollToNow(false);
+}
+
+/* ---------- events ---------- */
+document.addEventListener("click", e => {
+  const t = e.target.closest("button, .bar, .lab, [data-open]");
+  if (!t) { if (e.target === $("#scrim")) closeModal(); return; }
+  if (t.dataset.open) return openItem(t.dataset.open);
+  if (t.dataset.view) return setView(t.dataset.view);
+  if (t.dataset.scale) { ui.scale = t.dataset.scale; persist(); renderToolbar(); return renderGantt(true); }
+  if (t.dataset.group && t.matches(".tabs button")) { ui.group = t.dataset.group; persist(); renderToolbar(); return renderGantt(true); }
+  if (t.dataset.status) { ui.statuses.has(t.dataset.status) ? ui.statuses.delete(t.dataset.status) : ui.statuses.add(t.dataset.status); persist(); renderToolbar(); return renderGantt(true); }
+  if (t.classList.contains("bar")) return openItem(t.dataset.id);
+  if (t.classList.contains("lab")) {
+    const row = t.parentElement;
+    if (row.classList.contains("phase")) { const id = row.dataset.group; ui.open.has(id) ? ui.open.delete(id) : ui.open.add(id); persist(); renderGantt(true); }
+    else if (row.dataset.id) openItem(row.dataset.id);
+    return;
+  }
+  switch (t.id) {
+    case "mclose": closeModal(); break;
+    case "langBtn": { const l = ui.lang === "en" ? "es" : "en"; store.set("lang", l); setLang(l); renderAll(); break; }
+    case "expandAll": groups().forEach(gr => ui.open.add(gr.id)); persist(); renderGantt(true); break;
+    case "collapseAll": groups().forEach(gr => ui.open.delete(gr.id)); persist(); renderGantt(true); break;
+    case "nowBtn": scrollToNow(true); break;
+    case "prev": case "next": $("#gantt").scrollBy({ left: (t.id === "prev" ? -1 : 1) * scale().win * ppm, behavior: "smooth" }); break;
+    case "imp": $("#fileIn").click(); break;
+    case "cpJson": copy(JSON.stringify(R, (k, v) => k.startsWith("_") ? undefined : v, 1), "JSON"); break;
+    case "cpMd": copy(toMarkdown(), "Markdown"); break;
+    case "reset": boot(EMBEDDED, "embedded"); break;
+  }
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && !$("#scrim").hidden) closeModal();
+  if ((e.key === "Enter" || e.key === " ") && e.target.classList?.contains("lab")) { e.preventDefault(); e.target.click(); }
+});
+document.addEventListener("change", e => {
+  const el = e.target;
+  if (el.id === "teamSel") { ui.team = el.value; renderGantt(true); }
+  if (el.id === "realNow") { store.set("useRealNow", el.checked); boot(B, store.get("current", "embedded")); }
+  if (el.id === "projSel") { const p = projects().find(p => p.key === el.value); if (p) boot(p.b, p.key); }
+  if (el.id === "fileIn" && el.files[0]) {
+    el.files[0].text().then(txt => {
+      const b = JSON.parse(txt);
+      if (!b.roadmap?.deliverables || !b.roadmap?.phases) throw new Error(L.notBundle);
+      const key = "p:" + b.roadmap.project.id;
+      const saved = store.get("bundles", {}); saved[key] = b; store.set("bundles", saved);
+      boot(b, key); toast(L.imported(b.roadmap.project.name));
+    }).catch(err => toast(L.importFail(err.message))).finally(() => el.value = "");
+  }
+});
+$("#q").addEventListener("input", e => { ui.q = e.target.value; renderGantt(false); });
+let raf = 0;
+$("#gantt").addEventListener("scroll", () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(renderTicks); }, { passive: true });
+let rz = 0;
+addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if (ui.view === "track") renderGantt(true); }, 120); });
+
+/* ---------- start ---------- */
+(function start() {
+  const list = projects();
+  const p = list.find(p => p.key === store.get("current", "embedded")) || list[0];
+  if (!p) { setLang(store.get("lang", null) || "en"); $("#main").innerHTML = `<div class="empty">${esc(L.noData)}</div>`; return; }
+  boot(p.b, p.key);
+  const fromHash = () => { const id = decodeURIComponent(location.hash.slice(1)); if (byId[id]) openItem(id); };
+  addEventListener("hashchange", fromHash); fromHash();
+})();
+</script>
