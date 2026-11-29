@@ -88,6 +88,13 @@ Planned work has no commits yet, so it takes an `estimate`:
  "depends": ["T012"], "estimate": {"start": "2026-12-12T10:00:00-03:00", "end": "2026-12-13T20:00:00-03:00"}}
 ```
 
+## Sharing the page
+
+The page is one HTML file with the data inside: open it locally, send it, or host it anywhere.
+
+- **Claude artifact:** in Claude Code, ask Claude to publish `dist/<id>.fragment.html` as an artifact. You get a private claude.ai link you can share and update in place after each `wakechart all`.
+- **GitHub Pages:** see the action below.
+
 ## GitHub Action
 
 Publish the roadmap to GitHub Pages on every push. Run `wakechart init`, commit `.wakechart/projects/*/roadmap.json` and `project.json`, enable Pages (source: GitHub Actions) and add:
