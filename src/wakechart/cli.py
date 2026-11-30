@@ -30,8 +30,11 @@ class WakeError(Exception):
 # ---------------------------------------------------------------- io helpers
 
 def load_json(p: Path):
-    with p.open(encoding="utf-8") as f:
-        return json.load(f)
+    try:
+        with p.open(encoding="utf-8") as f:
+            return json.load(f)
+    except json.JSONDecodeError as e:
+        raise WakeError(f"{p.name} is not valid JSON (line {e.lineno}, column {e.colno}): {e.msg}")
 
 
 def save_json(p: Path, data) -> None:
@@ -185,57 +188,131 @@ def parse(d: str) -> dt.datetime:
     return v if v.tzinfo else v.astimezone()
 
 
-def validate(roadmap: dict) -> None:
+ITEM_ID_RE = re.compile(r"^T[0-9]{3,}$")
+STATUSES = ("done", "in_progress", "committed", "provisional")
+PRIORITIES = ("high", "medium", "low")
+
+
+def _date_ok(v) -> bool:
+    try:
+        parse(v)
+        return True
+    except (ValueError, TypeError, AttributeError):
+        return False
+
+
+def validation_errors(roadmap) -> list[str]:
+    """Every problem of a roadmap, so an agent can fix them all in one pass."""
+    if not isinstance(roadmap, dict):
+        return ["roadmap must be a JSON object"]
+    errs: list[str] = []
     if roadmap.get("schema") != SCHEMA_VERSION:
-        raise WakeError(f"roadmap schema is {roadmap.get('schema')!r}, expected {SCHEMA_VERSION}")
+        errs.append(f"schema is {roadmap.get('schema')!r}, expected {SCHEMA_VERSION}")
     for key in ("project", "phases", "deliverables"):
         if key not in roadmap:
-            raise WakeError(f"roadmap is missing {key!r}")
-    ids = [it.get("id") for it in roadmap["deliverables"]]
-    dup = sorted({i for i in ids if ids.count(i) > 1})
+            errs.append(f"missing {key!r}")
+    project = roadmap.get("project")
+    if isinstance(project, dict):
+        url = project.get("repo_url")
+        if url and not re.match(r"^https?://", str(url)):
+            errs.append(f"project.repo_url must start with http:// or https:// (got {url!r})")
+    phases_l = roadmap.get("phases") if isinstance(roadmap.get("phases"), list) else []
+    items = roadmap.get("deliverables") if isinstance(roadmap.get("deliverables"), list) else []
+    phase_ids = [p.get("id") if isinstance(p, dict) else None for p in phases_l]
+    for i, pid in enumerate(phase_ids):
+        if not pid:
+            errs.append(f"phases[{i}]: missing 'id'")
+    dup_p = sorted({x for x in phase_ids if x and phase_ids.count(x) > 1})
+    if dup_p:
+        errs.append(f"duplicate phase ids: {dup_p}")
+    ids = [it.get("id") if isinstance(it, dict) else None for it in items]
+    dup = sorted({x for x in ids if x and ids.count(x) > 1})
     if dup:
-        raise WakeError(f"duplicate deliverable ids: {dup}")
-    phases = {p["id"] for p in roadmap["phases"]}
-    teams = {t["id"] for t in roadmap.get("teams", [])}
-    statuses = {"done", "in_progress", "committed", "provisional"}
-    for it in roadmap["deliverables"]:
-        where = it.get("id", "?")
+        errs.append(f"duplicate deliverable ids: {dup}")
+    teams = {t.get("id") for t in roadmap.get("teams", []) if isinstance(t, dict)}
+    for n, it in enumerate(items):
+        if not isinstance(it, dict):
+            errs.append(f"deliverables[{n}]: must be an object")
+            continue
+        where = it.get("id") or f"deliverables[{n}]"
         for k in ("id", "phase", "status", "title"):
             if not it.get(k):
-                raise WakeError(f"{where}: missing {k!r}")
-        if it["phase"] not in phases:
-            raise WakeError(f"{where}: unknown phase {it['phase']!r}")
+                errs.append(f"{where}: missing {k!r}")
+        if it.get("id") and not ITEM_ID_RE.match(str(it["id"])):
+            errs.append(f"{where}: id must look like T001")
+        if it.get("phase") and it["phase"] not in phase_ids:
+            errs.append(f"{where}: unknown phase {it['phase']!r}")
         if it.get("team") and teams and it["team"] not in teams:
-            raise WakeError(f"{where}: unknown team {it['team']!r}")
-        if it["status"] not in statuses:
-            raise WakeError(f"{where}: status must be one of {sorted(statuses)}")
+            errs.append(f"{where}: unknown team {it['team']!r}")
+        if it.get("status") and it["status"] not in STATUSES:
+            errs.append(f"{where}: status must be one of {sorted(STATUSES)}")
+        if it.get("priority") and it["priority"] not in PRIORITIES:
+            errs.append(f"{where}: priority must be one of {list(PRIORITIES)}")
         for dep in it.get("depends", []):
             if dep not in ids:
-                raise WakeError(f"{where}: unknown dependency {dep!r}")
-        if it.get("match", {}).get("subject"):
-            try:
-                re.compile(it["match"]["subject"])
-            except re.error as e:
-                raise WakeError(f"{where}: bad match.subject regex: {e}")
+                errs.append(f"{where}: unknown dependency {dep!r}")
+        m = it.get("match")
+        if m:
+            if m.get("subject"):
+                try:
+                    re.compile(m["subject"])
+                except re.error as e:
+                    errs.append(f"{where}: bad match.subject regex: {e}")
+            for k in ("from", "to"):
+                if m.get(k) and not _date_ok(m[k]):
+                    errs.append(f"{where}: match.{k} is not an ISO date ({m[k]!r})")
+        est = it.get("estimate")
+        if est:
+            ok = True
+            for k in ("start", "end"):
+                if not est.get(k) or not _date_ok(est[k]):
+                    errs.append(f"{where}: estimate.{k} is not an ISO date ({est.get(k)!r})")
+                    ok = False
+            if ok and parse(est["start"]) > parse(est["end"]):
+                errs.append(f"{where}: estimate.start is after estimate.end")
+    graph = {it["id"]: [d for d in it.get("depends", []) if d in ids]
+             for it in items if isinstance(it, dict) and it.get("id")}
+    state: dict[str, int] = {}
+    cycles: list[str] = []
+
+    def visit(node: str, trail: list[str]) -> None:
+        state[node] = 1
+        for nxt in graph.get(node, []):
+            if state.get(nxt) == 1:
+                cycles.append(" -> ".join(trail[trail.index(nxt):] + [nxt]))
+            elif nxt not in state:
+                visit(nxt, trail + [nxt])
+        state[node] = 2
+
+    for node in graph:
+        if node not in state:
+            visit(node, [node])
+    errs.extend(f"dependency cycle: {c}" for c in cycles)
+    return errs
+
+
+def validate(roadmap) -> None:
+    errs = validation_errors(roadmap)
+    if errs:
+        raise WakeError(f"roadmap has {len(errs)} problem(s):\n  - " + "\n  - ".join(errs))
 
 
 def resolve(roadmap: dict, gitdata: dict, out=print) -> dict:
     """Attach commits to deliverables and derive dates. Mutates roadmap; returns stats."""
     commits = gitdata.get("commits", [])
-    by_prefix: dict[str, dict] = {}
-    for c in commits:
-        for n in range(7, 41):
-            by_prefix.setdefault(c["hash"][:n], c)
+    when = {c["hash"]: parse(c["date"]) for c in commits}  # parse every date once
 
     owner: dict[str, str] = {}
     items = roadmap["deliverables"]
     for it in items:  # 1) explicit hashes win
         for h in it.get("commits", []):
-            c = by_prefix.get(h)
-            if c is None:
+            hits = [c for c in commits if c["hash"].startswith(str(h).lower())] if len(str(h)) >= 4 else []
+            if not hits:
                 out(f"  warning: {it['id']} lists unknown commit {h}")
+            elif len(hits) > 1:
+                out(f"  warning: {it['id']} lists ambiguous commit prefix {h} ({len(hits)} matches); use more characters")
             else:
-                owner.setdefault(c["hash"], it["id"])
+                owner.setdefault(hits[0]["hash"], it["id"])
     for it in items:  # 2) match rules, in roadmap order
         m = it.get("match")
         if not m:
@@ -246,7 +323,7 @@ def resolve(roadmap: dict, gitdata: dict, out=print) -> dict:
         for c in commits:
             if c["hash"] in owner:
                 continue
-            d = parse(c["date"])
+            d = when[c["hash"]]
             if (lo and d < lo) or (hi and d > hi) or (rx and not rx.search(c["subject"])):
                 continue
             owner[c["hash"]] = it["id"]
@@ -257,7 +334,7 @@ def resolve(roadmap: dict, gitdata: dict, out=print) -> dict:
     lead = dt.timedelta(minutes=roadmap.get("lead_in_minutes", 20))
     span, prev = {}, None
     for c in commits:
-        d = parse(c["date"])
+        d = when[c["hash"]]
         start = prev if prev is not None and dt.timedelta(0) <= d - prev <= gap_max else d - lead
         span[c["hash"]] = (start, d)
         prev = d
@@ -315,7 +392,7 @@ def build(ws: Workspace, pid: str, out_dir: Path | None = None, index: bool = Fa
         "stats": stats,
         "built_at": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
     }
-    payload = json.dumps(bundle, ensure_ascii=False).replace("</", "<\\/")
+    payload = json.dumps(bundle, ensure_ascii=False).replace("<", "\\u003c")
     page = asset("viewer", "template.html").replace("/*__WAKECHART_DATA__*/null", payload)
     dest = (out_dir or ws.root / "dist").resolve()
     dest.mkdir(parents=True, exist_ok=True)

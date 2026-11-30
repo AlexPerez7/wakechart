@@ -387,6 +387,7 @@ const store = {
 
 /* ---------- helpers ---------- */
 const $ = (s, r = document) => r.querySelector(s);
+const safeUrl = u => /^https?:\/\//i.test(String(u || "")) ? String(u) : "";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const T = d => new Date(d).getTime();
 const pad = n => String(n).padStart(2, "0");
@@ -499,7 +500,7 @@ function groups() {
   return R.phases.map((p, n) => ({ id: p.id, name: `${L.phase} ${n + 1} · ${p.name}`, filter: i => i.phase === p.id }));
 }
 const x = t => (t - range[0]) * ppm;
-const bars = it => it.segs.map(([a, b]) => `<div class="bar ${it.status}" data-id="${it.id}" style="left:${x(a)}px;width:${Math.max(3, (b - a) * ppm)}px" title="${esc(it.id + " · " + it.title)}"></div>`).join("");
+const bars = it => it.segs.map(([a, b]) => `<div class="bar ${it.status}" data-id="${esc(it.id)}" style="left:${x(a)}px;width:${Math.max(3, (b - a) * ppm)}px" title="${esc(it.id + " · " + it.title)}"></div>`).join("");
 
 function renderGantt(keepCenter) {
   const g = $("#gantt"), c = $("#gcontent"), lw = labw();
@@ -521,8 +522,8 @@ function renderGantt(keepCenter) {
     if (open) for (const it of its) {
       const last = it.segs[it.segs.length - 1];
       const lbl = last ? `<div class="blabel" style="left:${x(last[1])}px">${esc(it.title)} · ${it._dates?.kind === "estimate" ? L.est + " " : ""}${dur(it.active)}</div>` : "";
-      rows += `<div class="grow-r item" data-id="${it.id}">
-        <div class="lab" role="button" tabindex="0"><span class="sq ${it.status}"></span><span class="id">${it.id}</span><span class="name" title="${esc(it.title)}">${esc(it.title)}</span></div>
+      rows += `<div class="grow-r item" data-id="${esc(it.id)}">
+        <div class="lab" role="button" tabindex="0"><span class="sq ${it.status}"></span><span class="id">${esc(it.id)}</span><span class="name" title="${esc(it.title)}">${esc(it.title)}</span></div>
         <div class="track" style="width:${trackW}px">${bars(it)}${lbl}</div></div>`;
     }
   }
@@ -588,9 +589,9 @@ function openItem(id) {
   const kind = it._dates?.kind || "unknown";
   const lines = Object.entries(it._lines || {}).map(([k, [p, m]]) => [k, p, m, p + m]).sort((a, b) => b[3] - a[3]);
   const maxL = Math.max(1, ...lines.map(l => l[3]));
-  const repo = (R.project.repo_url || "").replace(/\/$/, "");
+  const repo = safeUrl(R.project.repo_url).replace(/\/$/, "");
   const deps = (it.depends || []).map(d => `<button class="dep" data-open="${esc(d)}">${esc(d)}</button>`).join("") || "—";
-  const blocks = items.filter(o => (o.depends || []).includes(id)).map(o => `<button class="dep" data-open="${o.id}">${o.id}</button>`).join("") || "—";
+  const blocks = items.filter(o => (o.depends || []).includes(id)).map(o => `<button class="dep" data-open="${esc(o.id)}">${esc(o.id)}</button>`).join("") || "—";
   const commits = (it._commits || []).slice().reverse().map(c => `<li>${repo ? `<a href="${esc(repo)}/commit/${esc(c.hash)}" target="_blank" rel="noopener">${esc(c.hash)}</a>` : `<span class="mono">${esc(c.hash)}</span>`}<span class="d">${dfull(T(c.date))}</span>${esc(c.subject)}</li>`).join("");
   const version = it.version === "__unreleased" ? L.unreleased : it.version;
   const s = $("#scrim");
@@ -646,11 +647,11 @@ function drawArt(cv, it) {
 }
 
 /* ---------- versions ---------- */
-const idList = its => `<ul>${its.map(i => `<li><button class="id" data-open="${i.id}">${i.id}</button><span>${esc(i.title)}</span></li>`).join("")}</ul>`;
+const idList = its => `<ul>${its.map(i => `<li><button class="id" data-open="${esc(i.id)}">${esc(i.id)}</button><span>${esc(i.title)}</span></li>`).join("")}</ul>`;
 function renderVersions() {
   const byV = {};
   for (const it of items) (byV[it.version || "__none"] = byV[it.version || "__none"] || []).push(it);
-  const repo = (R.project.repo_url || "").replace(/\/$/, "");
+  const repo = safeUrl(R.project.repo_url).replace(/\/$/, "");
   const cards = tags.slice().reverse().map(t => {
     const its = byV[t.name] || [];
     const ln = its.reduce((a, i) => [a[0] + i.lines[0], a[1] + i.lines[1]], [0, 0]);

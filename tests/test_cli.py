@@ -117,6 +117,56 @@ class WakechartTest(unittest.TestCase):
         code, _, err = wake("-w", str(self.ws), "extract", "demo")
         self.assertEqual(code, 0, err)
 
+    def test_bad_json_reports_position(self):
+        wake("-w", str(self.ws), "new", "demo", str(self.repo))
+        self.roadmap_path().write_text('{\n "schema": 1,\n oops}', encoding="utf-8")
+        code, _, err = wake("-w", str(self.ws), "all", "demo")
+        self.assertNotEqual(code, 0)
+        self.assertIn("roadmap.json is not valid JSON (line 3", err)
+
+    def test_validation_lists_every_problem(self):
+        item = {"id": "X1", "phase": "F9", "status": "done", "title": "t", "priority": "urgent",
+                "depends": ["T002"], "match": {"from": "not-a-date"},
+                "estimate": {"start": "2026-02-01T00:00:00+00:00", "end": "2026-01-01T00:00:00+00:00"}}
+        other = {"id": "T002", "phase": "F1", "status": "done", "title": "u", "depends": ["T003"]}
+        third = {"id": "T003", "phase": "F1", "status": "done", "title": "v", "depends": ["T002"]}
+        rm = {"schema": 1, "project": {"id": "d", "name": "d", "repo_url": "javascript:alert(1)"},
+              "phases": [{"id": "F1"}, {"id": "F1"}, {"name": "no id"}],
+              "deliverables": [item, other, third]}
+        text = "\n".join(cli.validation_errors(rm))
+        for expected in ("duplicate phase ids", "missing 'id'", "id must look like T001", "unknown phase 'F9'",
+                         "priority must be one of", "dependency cycle",
+                         "match.from is not an ISO date", "estimate.start is after estimate.end",
+                         "repo_url must start with http"):
+            self.assertIn(expected, text)
+
+    def test_valid_roadmap_has_no_errors(self):
+        wake("-w", str(self.ws), "new", "demo", str(self.repo))
+        rm = json.loads(self.roadmap_path().read_text(encoding="utf-8"))
+        self.assertEqual(cli.validation_errors(rm), [])
+
+    def test_embedded_json_cannot_break_out_of_script(self):
+        wake("-w", str(self.ws), "new", "demo", str(self.repo))
+        commit(self.repo, "src/z.py", "z", "feat: <!-- </script><script>alert(1)</script>", "2026-04-01T10:00:00+00:00")
+        wake("-w", str(self.ws), "all", "demo")
+        html = (self.ws / "dist" / "demo.html").read_text(encoding="utf-8")
+        self.assertNotIn("<!-- </script>", html)
+        self.assertNotIn("<script>alert(1)", html)
+
+    def test_ambiguous_hash_prefix_warns(self):
+        wake("-w", str(self.ws), "new", "demo", str(self.repo))
+        wake("-w", str(self.ws), "extract", "demo")
+        gj = self.ws / "projects" / "demo" / "git.json"
+        data = json.loads(gj.read_text(encoding="utf-8"))
+        for c in data["commits"][:2]:  # force a shared prefix
+            c["hash"] = "abcd" + c["hash"][4:]
+        gj.write_text(json.dumps(data), encoding="utf-8")
+        rm = json.loads(self.roadmap_path().read_text(encoding="utf-8"))
+        rm["deliverables"][0]["commits"] = ["abcd"]
+        lines = []
+        cli.resolve(rm, data, out=lines.append)
+        self.assertTrue(any("ambiguous" in l for l in lines), lines)
+
     def test_incremental_and_unclassified(self):
         wake("-w", str(self.ws), "new", "demo", str(self.repo))
         r = json.loads(self.roadmap_path().read_text(encoding="utf-8"))
