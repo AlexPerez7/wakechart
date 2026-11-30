@@ -13,6 +13,8 @@ wakechart lee los commits, etiquetas y ramas de un repositorio. Un agente de IA 
 - **Incremental.** Los commits nuevos que no casan con ningún entregable aparecen como *sin clasificar* para que el agente los ordene.
 - **Sin dependencias.** Biblioteca estándar de Python 3.9+ y `git`. El repositorio del proyecto solo se lee.
 
+![Visor de wakechart con el Gantt semanal, el progreso por fases y los commits recientes](docs/screenshots/gantt.png)
+
 ## Instalación
 
 ```sh
@@ -40,6 +42,12 @@ y después de cada sesión de trabajo:
 > Actualiza el roadmap de wakechart. Ejecuta `wakechart prompt agent` y síguelo.
 
 Los comandos, el formato de los ficheros, la GitHub Action y la integración con agentes están en el [README en inglés](README.md).
+
+## Ejemplo de roadmap
+
+El ejemplo de Spoon-Knife agrupa tres commits reales en dos fases. Las instrucciones generan el visor en un espacio de trabajo separado. [Pasos para probar el ejemplo](README.md#sample-roadmap).
+
+![Detalle de un entregable de Spoon-Knife con su dependencia, el commit enlazado y los cambios por disciplina](docs/screenshots/deliverable.png)
 
 ## Licencia
 

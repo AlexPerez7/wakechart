@@ -13,6 +13,8 @@ wakechart reads a repository's commits, tags and branches, and an AI agent (Clau
 - **Incremental.** New commits that match no deliverable are listed as *unclassified* for the agent to sort out.
 - **No dependencies.** Python 3.9+ standard library and `git`. The target repository is only read.
 
+![wakechart viewer showing the weekly Gantt, phase progress and recent commits](docs/screenshots/gantt.png)
+
 ## Install
 
 ```sh
@@ -45,6 +47,22 @@ At first every commit sits in one "Unsorted history" deliverable. Ask your agent
 and after each work session:
 
 > Update the wakechart roadmap. Run `wakechart prompt agent` and follow it.
+
+## Sample roadmap
+
+Try the included roadmap for [octocat/Spoon-Knife](https://github.com/octocat/Spoon-Knife). It groups three commits into two phases and pins the Git history to a known revision, so strict builds stay reproducible.
+
+From a wakechart checkout, with wakechart installed, run these commands in a POSIX shell or Git Bash.
+
+```sh
+git clone https://github.com/octocat/Spoon-Knife.git ../Spoon-Knife
+cp -R docs/spoon-knife ../spoon-knife-roadmap
+wakechart -w ../spoon-knife-roadmap all --strict
+```
+
+Open `../spoon-knife-roadmap/dist/spoon-knife.html#T002` in a browser to see the stylesheet deliverable.
+
+![Spoon-Knife deliverable detail showing its dependency, linked commit and changes by discipline](docs/screenshots/deliverable.png)
 
 ## Commands
 

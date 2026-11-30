@@ -1,0 +1,56 @@
+{
+ "schema": 1,
+ "project": {
+  "id": "spoon-knife",
+  "name": "Spoon-Knife",
+  "summary": "A historical snapshot of GitHub’s forking example, grouped into two phases using three commits.",
+  "repo_url": "https://github.com/octocat/Spoon-Knife",
+  "lang": "en",
+  "now": "2014-02-12T15:20:44-08:00"
+ },
+ "teams": [
+  {"id": "web", "name": "Web"},
+  {"id": "docs", "name": "Documentation"}
+ ],
+ "phases": [
+  {"id": "F1", "name": "Build the example page"},
+  {"id": "F2", "name": "Document forking"}
+ ],
+ "deliverables": [
+  {
+   "id": "T001",
+   "phase": "F1",
+   "team": "web",
+   "status": "done",
+   "title": "Create the example page",
+   "scope": "Add index.html as the starting point for collaborative edits.",
+   "done_when": "The repository contains an HTML page.",
+   "verification": "The linked commit adds index.html.",
+   "commits": ["a30c19e3f13765a3b48829788bc1cb8b4e95cee4"]
+  },
+  {
+   "id": "T002",
+   "phase": "F1",
+   "team": "web",
+   "status": "done",
+   "title": "Add styles and a README",
+   "scope": "Add styles.css and introduce the repository in README.md.",
+   "done_when": "Both files are present in the repository.",
+   "verification": "The linked commit adds styles.css and README.md.",
+   "depends": ["T001"],
+   "commits": ["bb4cc8d3b2e14b3af5df699876dd4ff3acd00b7f"]
+  },
+  {
+   "id": "T003",
+   "phase": "F2",
+   "team": "docs",
+   "status": "done",
+   "title": "Link to the forking guide",
+   "scope": "Point readers to the GitHub guide from the README.",
+   "done_when": "The README includes a link to instructions for forking.",
+   "verification": "The linked commit updates README.md with the guide link.",
+   "depends": ["T002"],
+   "commits": ["d0dd1f61b33d64e29d8bc1372a94ef6a2fee76a9"]
+  }
+ ]
+}

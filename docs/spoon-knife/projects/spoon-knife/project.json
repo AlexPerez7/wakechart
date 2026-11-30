@@ -1,0 +1,9 @@
+{
+ "id": "spoon-knife",
+ "repo": "../Spoon-Knife",
+ "refs": ["d0dd1f61b33d64e29d8bc1372a94ef6a2fee76a9"],
+ "disciplines": [
+  {"name": "Docs", "paths": ["README.md"]},
+  {"name": "Web", "paths": ["*.html", "*.css"]}
+ ]
+}
