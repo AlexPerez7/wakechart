@@ -54,10 +54,10 @@ def asset(*parts: str) -> str:
     return resources.files("wakechart").joinpath(*parts).read_text(encoding="utf-8")
 
 
-def git(repo: Path, *args: str) -> str:
+def git(repo: Path, *args: str, stdin: str | None = None) -> str:
     try:
         r = subprocess.run(["git", "-C", str(repo), "-c", "core.quotePath=false", *args],
-                           capture_output=True, text=True,
+                           input=stdin, capture_output=True, text=True,
                            encoding="utf-8", errors="replace")
     except FileNotFoundError:
         raise WakeError("git is not installed or not in PATH")
@@ -144,16 +144,23 @@ def extract(ws: Workspace, pid: str, out=print) -> dict:
 
     fmt = FS.join(["%H", "%h", "%aI", "%an", "%s", "%P"])
     merge_args = ["--no-merges"] if merges == "skip" else []
-    log = git(repo, "log", "--no-renames", "--numstat", "--no-color",
-              f"--format={SEP}{fmt}", *merge_args, *refs, "--")
-    commits, added = [], 0
-    # git prints newest first; reverse so equal timestamps keep their real order
-    for chunk in reversed(log.split(SEP)[1:]):
+    stats_args = ["--no-renames", "--numstat", "--no-color", f"--format={SEP}{fmt}"]
+    if known:
+        hashes = git(repo, "log", "--no-patch", "--format=%H", *merge_args, *refs, "--").splitlines()
+        missing = [h for h in hashes if h not in known]
+        log = ""
+        if missing:
+            log = git(repo, "log", "--no-walk=unsorted", "--stdin", *stats_args, "--",
+                      stdin="\n".join(missing) + "\n")
+    else:
+        # With nothing to reuse, collect hashes and stats in one Git call.
+        hashes = []
+        log = git(repo, "log", *stats_args, *merge_args, *refs, "--")
+
+    fresh = {}
+    for chunk in log.split(SEP)[1:]:
         head, _, body = chunk.partition("\n")
         h, short, date, author, subject, parents = head.split(FS)
-        if h in known:
-            commits.append(known[h])
-            continue
         disc: dict[str, list[int]] = {}
         files = 0
         for line in body.strip().splitlines():
@@ -171,8 +178,11 @@ def extract(ws: Workspace, pid: str, out=print) -> dict:
                   "files": files, "disciplines": disc}
         if commit["merge"]:
             commit["first_parent"] = parents[0]
-        commits.append(commit)
-        added += 1
+        fresh[h] = commit
+    known.update(fresh)
+    # Reverse the current Git order so equal timestamps retain the same order
+    # whether their records came from the cache or from the numstat query.
+    commits = [known[h] for h in reversed(hashes or list(fresh))]
     commits.sort(key=lambda c: parse(c["date"]))  # stable: compares the instant, not the text
 
     tags = []
@@ -203,7 +213,7 @@ def extract(ws: Workspace, pid: str, out=print) -> dict:
         "commits": commits,
     }
     save_json(gj, data)
-    out(f"{pid}: {len(commits)} commits ({added} new), {len(tags)} tags, {len(branches)} branches")
+    out(f"{pid}: {len(commits)} commits ({len(fresh)} new), {len(tags)} tags, {len(branches)} branches")
     return data
 
 
@@ -397,7 +407,7 @@ def resolve(roadmap: dict, gitdata: dict, out=print) -> dict:
             it["_lines"] = tot
             it["_dates"] = {"kind": "reconstructed",
                             "start": min(span[c["hash"]][0] for c in cs).isoformat(),
-                            "end": max(parse(c["date"]) for c in cs).isoformat(),
+                            "end": max(when[c["hash"]] for c in cs).isoformat(),
                             "first_commit": cs[0]["date"], "last_commit": cs[-1]["date"]}
         elif it.get("estimate"):
             it["_dates"] = {"kind": "estimate", "start": it["estimate"]["start"], "end": it["estimate"]["end"]}

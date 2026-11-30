@@ -10,6 +10,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))  # run without pip install
 
@@ -79,6 +80,51 @@ class WakechartTest(unittest.TestCase):
         code, _, err = wake("-w", str(self.ws), "extract", "demo")
         self.assertEqual(code, 0, err)
         return json.loads((self.ws / "projects" / "demo" / "git.json").read_text(encoding="utf-8"))
+
+    def test_incremental_numstat_only_reads_uncached_commits(self):
+        initial = self.extract_demo()
+        ws = cli.Workspace(self.ws)
+        pj, gj, _ = ws.files("demo")
+        with patch.object(cli, "git", wraps=cli.git) as git:
+            warm = cli.extract(ws, "demo", out=lambda _: None)
+        self.assertEqual(warm["commits"], initial["commits"])
+        self.assertFalse(any("--numstat" in call.args for call in git.call_args_list))
+
+        # Use the same author date as the previous commit to exercise the stable
+        # ordering between cached and freshly read commits.
+        commit(self.repo, "docs/new.md", "docs\n", "docs: new", "2026-01-03T09:00:00+00:00")
+        commit(self.repo, "src/new.py", "code\n", "feat: new", "2026-01-03T09:00:00+00:00")
+        with patch.object(cli, "git", wraps=cli.git) as git:
+            updated = cli.extract(ws, "demo", out=lambda _: None)
+        calls = [call for call in git.call_args_list if "--numstat" in call.args]
+        new = updated["commits"][len(initial["commits"]):]
+        self.assertEqual([c["subject"] for c in new], ["docs: new", "feat: new"])
+        self.assertEqual([c["disciplines"] for c in new], [{"Docs": [1, 0]}, {"Code": [1, 0]}])
+        self.assertEqual(len(calls), 1)
+        self.assertIn("--no-walk=unsorted", calls[0].args)
+        self.assertEqual(calls[0].kwargs["stdin"].splitlines(), [c["hash"] for c in reversed(new)])
+
+        gj.unlink()
+        cold = cli.extract(ws, "demo", out=lambda _: None)
+        self.assertEqual(cold["commits"], updated["commits"])
+
+        cfg = cli.load_json(pj)
+        cfg["refs"] = ["v0.1"]
+        cli.save_json(pj, cfg)
+        with patch.object(cli, "git", wraps=cli.git) as git:
+            narrowed = cli.extract(ws, "demo", out=lambda _: None)
+        self.assertEqual(narrowed["commits"], initial["commits"])
+        self.assertFalse(any("--numstat" in call.args for call in git.call_args_list))
+
+    def test_resolve_parses_each_commit_date_once(self):
+        data = self.extract_demo()
+        roadmap = cli.load_json(self.roadmap_path())
+        with patch.object(cli, "parse", wraps=cli.parse) as parse:
+            stats = cli.resolve(roadmap, data, out=lambda _: None)
+        self.assertEqual(stats["classified"], len(data["commits"]))
+        self.assertEqual([call.args[0] for call in parse.call_args_list], [c["date"] for c in data["commits"]])
+        self.assertEqual(cli.parse(roadmap["deliverables"][0]["_dates"]["end"]),
+                         cli.parse(data["commits"][-1]["date"]))
 
     def test_mixed_timezones_sorted_by_instant(self):
         commit(self.repo, "src/b.py", "b\n", "feat: utc", "2026-02-01T12:30:00+00:00")
