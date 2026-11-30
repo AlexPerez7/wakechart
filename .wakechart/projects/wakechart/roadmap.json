@@ -479,9 +479,10 @@
    "depends": [
     "T024"
    ],
-   "verification": "Pasaron 34 pruebas con Edge (ventana de 1400 px). viewer_checks.js verifica el panel lateral (el Gantt deja espacio, la fila abierta se marca, otra fila cambia el contenido, Escape cierra y devuelve el foco), el modo estrecho con diálogo, inert y trampa de foco, el botón de tema (claro, oscuro y automático, recordado) con los colores calculados y el monograma. Revisado el panel en una captura en español. El tema claro se verificó solo con colores calculados, no con una captura.",
+   "verification": "Pasaron 34 pruebas con Edge (ventana de 1400 px). viewer_checks.js verifica el panel lateral (el Gantt deja espacio, la fila abierta se marca, otra fila cambia el contenido, Escape cierra y devuelve el foco), el modo estrecho con diálogo, inert y trampa de foco, el botón de tema (claro, oscuro y automático, recordado) con los colores calculados y el monograma. Revisado el panel en una captura en español. El tema claro se revisó también con una captura. 54cb616 alinea la primera etiqueta del eje (antes cortada por la columna de títulos, con prueba que falla sin el arreglo) y fija la columna de títulos en 340 px por defecto.",
    "commits": [
-    "c970bfc"
+    "c970bfc",
+      "54cb616"
    ]
   }
  ],
