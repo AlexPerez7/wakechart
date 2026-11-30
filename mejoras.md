@@ -6,7 +6,7 @@ Cada hallazgo conserva el diagnóstico original y muestra su estado en el [roadm
 
 Los 24 hallazgos de esta revisión están marcados como resueltos. Las mejoras posteriores y el trabajo pendiente se mantienen en el roadmap. T011 (importación de issues e hitos de GitHub) y T007 (mantenimiento del propio roadmap) están terminados.
 
-Los puntos 25-41 vienen de una revisión de diseño y UX del visor (2026-11-30, sobre una captura del propio roadmap) y están en la fase F6 (T022-T027); T022, T023 y T024 ya están terminados.
+Los puntos 25-41 vienen de una revisión de diseño y UX del visor (2026-11-30, sobre una captura del propio roadmap) y están en la fase F6 (T022-T027); T022 a T025 ya están terminados.
 
 ## Bugs (reproducidos)
 
@@ -227,21 +227,21 @@ La fila de la fase repite los segmentos de sus entregables, que a esta escala so
 
 ### 30. Espacio vacío en la cabecera
 
-**Pendiente en T025.**
+**Resuelto en T025 (`49c95b3`).** Barra segmentada por fases, siguiente entregable (o «Proyecto completado») en la cabecera y una gráfica de commits por día en el KPI de commits.
 
 El panel principal se estira hasta la altura de «Actividad reciente» y la mitad inferior queda vacía.
 **Arreglo:** barra segmentada por fases, siguiente entregable comprometido (o estado «Proyecto completado») y una línea de commits por día.
 
 ### 31. Solo el primer KPI tiene indicador visual
 
-**Pendiente en T025.**
+**Resuelto en T025 (`49c95b3`).** Todos los KPIs tienen indicador (avance, estados apilados, bloques por fase y commits por día) y el 100 % se muestra en verde.
 
 Únicamente «Progreso» tiene barra; al 100 % se ve igual que al 40 %.
 **Arreglo:** indicadores en todos los KPIs (por ejemplo, 5/5 fases como 5 bloques) y un estado visual de proyecto completado.
 
 ### 32. La actividad reciente no lleva a ninguna parte
 
-**Pendiente en T025.**
+**Resuelto en T025 (`49c95b3`).** Cada commit lleva un chip que abre su entregable, tiempo relativo (con la fecha completa al pasar el cursor) y enlace al commit cuando hay `repo_url`.
 
 Cada fila muestra hora, hash, asunto y `+8 −9`, pero no a qué entregable pertenece aunque el dato existe (`_commits`).
 **Arreglo:** chip del entregable que abre su detalle, tiempo relativo («hace 20 min»), enlace al commit cuando haya URL del repositorio y `+/−` más discreto.
