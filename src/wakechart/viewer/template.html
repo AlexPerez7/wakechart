@@ -168,6 +168,11 @@ select.btn { text-transform: none; letter-spacing: 0; font: 13px var(--f-body); 
 .dependency { fill: none; stroke: #7394ad; stroke-width: 1.5; }
 .dependency.critical { stroke: #ffbd66; stroke-width: 2.5; }
 .bar:hover { filter: brightness(1.15); }
+.grow-r .bar.marker { top: 50%; width: 10px; min-width: 10px; height: 10px; margin-top: -5px; transform: rotate(45deg) scale(.82); }
+.pbar { position: absolute; top: 10px; height: 11px; border: 1px solid var(--done); border-top-width: 3px; border-bottom-width: 0; pointer-events: auto; }
+.pbar::before, .pbar::after { content: ""; position: absolute; top: -3px; width: 2px; height: 10px; background: var(--done); }
+.pbar::before { left: -1px; } .pbar::after { right: -1px; }
+.pbar i { display: block; height: 100%; background: var(--done); opacity: .45; }
 .blabel { position: absolute; top: 0; height: 100%; z-index: 3; display: flex; align-items: center; margin-left: 4px; padding: 0 8px; background: var(--panel); color: var(--muted); font-size: 13px; white-space: nowrap; pointer-events: none; }
 .now { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px dashed var(--live); z-index: 2; pointer-events: none; }
 .now::before { content: ""; position: absolute; top: 2px; left: -6px; width: 12px; height: 12px; background: var(--live); }
@@ -634,7 +639,25 @@ function groups() {
   return R.phases.map((p, n) => ({ id: p.id, name: `${L.phase} ${n + 1} · ${p.name}`, filter: i => i.phase === p.id }));
 }
 const x = t => (t - range[0]) * ppm;
-const bars = it => it.segs.map(([a, b]) => `<div class="bar ${it.status} ${critical.nodes.has(it.id) ? "critical" : ""}" data-id="${esc(it.id)}" style="left:${x(a)}px;width:${Math.max(3, (b - a) * ppm)}px" title="${esc(it.id + " · " + it.title)}"></div>`).join("");
+const MARK_PX = 10;
+const trivialDur = it => it.active < 5 * 6e4;
+function bars(it) {
+  const cls = `${it.status} ${critical.nodes.has(it.id) ? "critical" : ""}`, id = esc(it.id), tt = esc(it.id + " · " + it.title);
+  const commits = (it._commits || []).map(c => T(c.date));
+  return it.segs.map(([a, b]) => {
+    if ((b - a) * ppm >= MARK_PX) return `<div class="bar ${cls}" data-id="${id}" style="left:${x(a)}px;width:${(b - a) * ppm}px" title="${tt}"></div>`;
+    const inside = commits.filter(t => t >= a && t <= b), seen = new Set();
+    return (inside.length ? inside : [(a + b) / 2]).filter(t => { const k = Math.round(x(t) / 4); return seen.has(k) ? false : seen.add(k); })
+      .map(t => `<div class="bar marker ${cls}" data-id="${id}" style="left:${x(t) - MARK_PX / 2}px" title="${tt}"></div>`).join("");
+  }).join("");
+}
+function phaseBar(its, all) {
+  const pts = its.flatMap(i => i.segs.flat());
+  if (!pts.length) return "";
+  const a = x(Math.min(...pts)), w = Math.max(6, x(Math.max(...pts)) - a);
+  const done = all.filter(i => i.status === "done").length, pct = all.length ? done / all.length * 100 : 0;
+  return `<div class="pbar" style="left:${a}px;width:${w}px" title="${done}/${all.length}"><i style="width:${pct}%"></i></div>`;
+}
 
 function renderGantt(keepCenter) {
   const g = $("#gantt"), c = $("#gcontent"), lw = labw();
@@ -652,10 +675,10 @@ function renderGantt(keepCenter) {
     const open = searching || ui.open.has(gr.id);
     rows += `<div class="grow-r phase ${open ? "open" : ""}" data-group="${esc(gr.id)}">
       <div class="lab" role="button" tabindex="0" aria-expanded="${open}"><svg class="chev" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 2l4 4-4 4"/></svg><span class="name" title="${esc(gr.name)}">${esc(gr.name)}</span><span class="cnt num">${all.filter(i => i.status === "done").length}/${all.length}</span></div>
-      <div class="track" style="width:${trackW}px">${its.map(bars).join("")}</div></div>`;
+      <div class="track" style="width:${trackW}px">${phaseBar(its, all)}</div></div>`;
     if (open) for (const it of its) {
       const last = it.segs[it.segs.length - 1];
-      const lbl = last ? `<div class="blabel" style="left:${x(last[1])}px">${esc(it.title)} · ${it._dates?.kind === "estimate" ? L.est + " " : ""}${dur(it.active)}</div>` : "";
+      const lbl = last ? `<div class="blabel" style="left:${x(last[1])}px">${esc(it.title)}${trivialDur(it) ? "" : " · " + (it._dates?.kind === "estimate" ? L.est + " " : "") + dur(it.active)}</div>` : "";
       rows += `<div class="grow-r item" data-id="${esc(it.id)}">
         <div class="lab" role="button" tabindex="0"><span class="sq ${it.status}"></span><span class="id">${esc(it.id)}</span><span class="name" title="${esc(it.title)}">${esc(it.title)}</span></div>
         <div class="track" style="width:${trackW}px">${bars(it)}${lbl}</div></div>`;

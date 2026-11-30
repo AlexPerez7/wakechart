@@ -60,6 +60,14 @@
     document.querySelector(".grow-r.phase .lab").dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
     expect(ui.focus && ui.focus.hi - ui.focus.lo <= fitWin + 1, "double-click zooms to a phase");
     document.querySelector('[data-scale="fit"]').click();
+    document.querySelector('[data-scale="fit"]').click();
+    const bracket = document.querySelector(".grow-r.phase .pbar");
+    expect(bracket && !document.querySelector(".grow-r.phase .bar") && bracket.querySelector("i"), "phase drawn as one bracket with progress fill");
+    const marks = [...document.querySelectorAll(".grow-r.item .bar.marker")];
+    expect(marks.length > 0 && marks.every(m => m.dataset.id && m.offsetWidth === 10), "short work shown as markers");
+    expect(!document.querySelector(".grow-r.item .bar:not(.marker)") || [...document.querySelectorAll(".grow-r.item .bar:not(.marker)")].every(b => b.offsetWidth >= 10),
+           "no sliver bars");
+    expect(trivialDur({ active: 6e4, segs: [[0, 6e4]] }) && !trivialDur({ active: 36e5, segs: [[0, 36e5]] }), "one-minute durations hidden");
     document.querySelector("#collapseAll").click();
     expect(!document.querySelector(".dependencies"), "collapsed rows hide arrows");
     document.querySelector("#expandAll").click();
