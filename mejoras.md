@@ -6,7 +6,7 @@ Cada hallazgo conserva el diagnóstico original y muestra su estado en el [roadm
 
 Los 24 hallazgos de esta revisión están marcados como resueltos. Las mejoras posteriores y el trabajo pendiente se mantienen en el roadmap. T011 (importación de issues e hitos de GitHub) y T007 (mantenimiento del propio roadmap) están terminados.
 
-Los puntos 25-41 vienen de una revisión de diseño y UX del visor (2026-11-30, sobre una captura del propio roadmap) y están en la fase F6 (T022-T027); T022 y T023 ya están terminados.
+Los puntos 25-41 vienen de una revisión de diseño y UX del visor (2026-11-30, sobre una captura del propio roadmap) y están en la fase F6 (T022-T027); T022, T023 y T024 ya están terminados.
 
 ## Bugs (reproducidos)
 
@@ -213,14 +213,14 @@ Todas las flechas tienen el mismo peso. Con muchos entregables se mezclan.
 
 ### 28. Duraciones de «1 min» parecen un error
 
-**Pendiente en T024.**
+**Resuelto en T024 (`71e365f`).** Los segmentos menores de 10 px se dibujan como marcadores (uno por commit) y se omiten las duraciones menores de 5 min.
 
 Un entregable con un commit aislado dura minutos y se dibuja con el mínimo de 3 px (`bars()`), con la etiqueta «· 1 min».
 **Arreglo:** cuando la barra mida menos de unos píxeles, mostrar un marcador (rombo o punto) por commit en lugar de la barra y de la duración.
 
 ### 29. Las barras de fase son cuadraditos
 
-**Pendiente en T024.**
+**Resuelto en T024 (`71e365f`).** Cada fase es un corchete continuo con relleno proporcional a los entregables terminados.
 
 La fila de la fase repite los segmentos de sus entregables, que a esta escala son puntos sueltos.
 **Arreglo:** corchete continuo desde el primer inicio hasta el último fin de la fase, con relleno proporcional a lo terminado.

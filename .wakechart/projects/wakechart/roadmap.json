@@ -419,18 +419,18 @@
    "id": "T024",
    "phase": "F6",
    "team": "viewer",
-   "status": "committed",
+   "status": "done",
    "priority": "high",
    "title": "Barras de fase y marcadores de commit (puntos 28 y 29)",
    "scope": "Las fases se dibujan como un corchete continuo con relleno de avance. Los entregables de duración menor a unos píxeles muestran un marcador por commit en lugar de una barra mínima.",
    "done_when": "Las fases se leen como un rango y ningún entregable aparenta durar «1 min».",
    "source": "mejoras.md",
-   "estimate": {
-    "start": "2026-12-01T14:00:00-03:00",
-    "end": "2026-12-01T18:00:00-03:00"
-   },
    "depends": [
     "T023"
+   ],
+   "verification": "Pasaron 34 pruebas con Edge. viewer_checks.js verifica que cada fase es un solo corchete con relleno de avance, que el trabajo corto se muestra como marcadores y que no quedan barras menores de 10 px, y oculta las duraciones menores de 5 min. Revisado en una captura en español.",
+   "commits": [
+    "71e365f"
    ]
   },
   {
