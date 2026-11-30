@@ -389,16 +389,16 @@
    "id": "T022",
    "phase": "F6",
    "team": "viewer",
-   "status": "committed",
+   "status": "done",
    "priority": "high",
-   "title": "Cambios rápidos de legibilidad (puntos 26, 33, 34, 35 y 38)",
+   "title": "Cambios rápidos de legibilidad (puntos 26, 33, 34 y 38)",
    "scope": "Etiquetas de barra por encima de las flechas, filtros de estado como chips con contador en la barra de herramientas, pestañas renombradas a «Agrupar: Fases | Equipos», etiquetas accesibles en los botones de icono y tamaño y contraste mínimos del texto.",
    "done_when": "Ninguna flecha tapa un título, los filtros se reconocen como filtros y el texto pequeño cumple WCAG AA.",
    "source": "mejoras.md",
-   "estimate": {
-    "start": "2026-11-30T13:00:00-03:00",
-    "end": "2026-11-30T17:00:00-03:00"
-   }
+   "verification": "Pasaron 34 pruebas con Edge. viewer_checks.js verifica chips con contador y filtro, leyenda no interactiva, etiqueta «Agrupar por», botones de icono con etiqueta y etiquetas de barra sobre las flechas. Revisado en una captura en español. El punto 35 ya estaba resuelto: expandir y contraer tenían title y aria-label.",
+   "commits": [
+    "0311b2b"
+   ]
   },
   {
    "id": "T023",

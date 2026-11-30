@@ -6,7 +6,7 @@ Cada hallazgo conserva el diagnóstico original y muestra su estado en el [roadm
 
 Los 24 hallazgos de esta revisión están marcados como resueltos. Las mejoras posteriores y el trabajo pendiente se mantienen en el roadmap. T011 (importación de issues e hitos de GitHub) y T007 (mantenimiento del propio roadmap) están terminados.
 
-Los puntos 25-41 vienen de una revisión de diseño y UX del visor (2026-11-30, sobre una captura del propio roadmap) y están pendientes en la fase F6 (T022-T027).
+Los puntos 25-41 vienen de una revisión de diseño y UX del visor (2026-11-30, sobre una captura del propio roadmap) y están en la fase F6 (T022-T027); T022 ya está terminado.
 
 ## Bugs (reproducidos)
 
@@ -199,7 +199,7 @@ Casi todo el trabajo ocurrió en unas horas del 30 de noviembre, pero la escala 
 
 ### 26. Las flechas de dependencia tapan los títulos
 
-**Pendiente en T022.**
+**Resuelto en T022 (`0311b2b`).** Las etiquetas de barra tienen fondo y quedan por encima de las flechas.
 
 En T008-T010 la flecha cruza «Publicación en GitHub…». El SVG `.dependencies` se dibuja encima de `.blabel`.
 **Arreglo:** fondo del color del panel (o `text-shadow`) en `.blabel` y etiquetas por encima del SVG.
@@ -248,21 +248,21 @@ Cada fila muestra hora, hash, asunto y `+8 −9`, pero no a qué entregable pert
 
 ### 33. Los filtros de estado no parecen filtros
 
-**Pendiente en T022.**
+**Resuelto en T022 (`0311b2b`).** Los filtros son chips con contador en la barra de herramientas; la leyenda ya no es interactiva.
 
 Son botones dentro de la leyenda inferior (`#legend`) y no se descubren.
 **Arreglo:** chips con contador en la barra de herramientas («Terminado 21 · En curso 0 …»); la leyenda queda solo como leyenda.
 
 ### 34. Las pestañas «Equipos / Entregables» no describen lo que hacen
 
-**Pendiente en T022.**
+**Resuelto en T022 (`0311b2b`).** Control «Agrupar por: Fases | Equipos».
 
 Cambian la agrupación (`ui.group`), pero «Entregables» sugiere otra vista.
 **Arreglo:** control segmentado «Agrupar: Fases | Equipos».
 
 ### 35. Botones de icono sin etiqueta
 
-**Pendiente en T022.**
+**Ya resuelto (`0311b2b`).** Los botones ya tenían `title` y `aria-label` en ambos idiomas; el diagnóstico original era incorrecto.
 
 `#expandAll` y `#collapseAll` solo tienen un icono: sin `title` ni `aria-label`.
 **Arreglo:** `aria-label` y `title` en ambos idiomas.
@@ -283,7 +283,7 @@ La columna de títulos tiene ancho fijo (`labw()`): «Extracción de Git y gener
 
 ### 38. Texto pequeño y de poco contraste
 
-**Pendiente en T022.**
+**Resuelto en T022 (`0311b2b`).** Texto mínimo de 12 px y color tenue más claro en el tema oscuro.
 
 Las etiquetas en mayúsculas espaciadas de la barra lateral, los KPIs, la cabecera del Gantt y la leyenda rondan los 9 px con un gris azulado de poco contraste.
 **Arreglo:** mínimo de 11 px y contraste WCAG AA en ambos temas.
