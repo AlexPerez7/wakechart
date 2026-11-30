@@ -404,16 +404,16 @@
    "id": "T023",
    "phase": "F6",
    "team": "viewer",
-   "status": "committed",
+   "status": "done",
    "priority": "high",
    "title": "Escala «Ajustar» y zoom (punto 25)",
    "scope": "Nueva escala que calcula la ventana a partir del rango de los entregables visibles, doble clic en una fase para ampliar su rango, Ctrl+rueda para zoom y arrastre para desplazar.",
    "done_when": "Un proyecto de pocas horas ocupa el ancho del Gantt sin cambiar de escala a mano.",
    "source": "mejoras.md",
-   "estimate": {
-    "start": "2026-12-01T09:00:00-03:00",
-    "end": "2026-12-01T13:00:00-03:00"
-   }
+   "verification": "Pasaron 34 pruebas con Edge. viewer_checks.js verifica que Fit es la escala por defecto, que la ventana cubre todos los entregables visibles, el zoom, el botón Ajustar, las escalas fijas y el doble clic en una fase. Revisado en una captura en español.",
+   "commits": [
+    "2d28729"
+   ]
   },
   {
    "id": "T024",

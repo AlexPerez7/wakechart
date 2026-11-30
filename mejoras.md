@@ -6,7 +6,7 @@ Cada hallazgo conserva el diagnóstico original y muestra su estado en el [roadm
 
 Los 24 hallazgos de esta revisión están marcados como resueltos. Las mejoras posteriores y el trabajo pendiente se mantienen en el roadmap. T011 (importación de issues e hitos de GitHub) y T007 (mantenimiento del propio roadmap) están terminados.
 
-Los puntos 25-41 vienen de una revisión de diseño y UX del visor (2026-11-30, sobre una captura del propio roadmap) y están en la fase F6 (T022-T027); T022 ya está terminado.
+Los puntos 25-41 vienen de una revisión de diseño y UX del visor (2026-11-30, sobre una captura del propio roadmap) y están en la fase F6 (T022-T027); T022 y T023 ya están terminados.
 
 ## Bugs (reproducidos)
 
@@ -192,7 +192,7 @@ Revisión hecha sobre una captura del roadmap de wakechart a 1914 px de ancho, e
 
 ### 25. La escala no se ajusta a los datos
 
-**Pendiente en T023.**
+**Resuelto en T023 (`2d28729`).** Escala «Ajustar» por defecto, Ctrl+rueda para zoom, arrastre para desplazar y doble clic en una fase para ampliarla. Las estimaciones de trabajo planificado también cuentan en la ventana.
 
 Casi todo el trabajo ocurrió en unas horas del 30 de noviembre, pero la escala de 1 semana muestra de sábado a miércoles: las barras miden de 1 a 3 px y la mitad derecha del Gantt queda vacía. `SCALES` solo tiene ventanas fijas (`renderGantt`, `ppm = viewW / sc.win`).
 **Arreglo:** escala «Ajustar» (por defecto) que calcula `win` con el rango de los entregables visibles; doble clic en una fase amplía su rango; Ctrl+rueda para zoom y arrastre del fondo para desplazar.
