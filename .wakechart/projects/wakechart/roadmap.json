@@ -150,11 +150,11 @@
    "id": "T007",
    "phase": "F2",
    "team": "agents",
-   "status": "in_progress",
+   "status": "done",
    "title": "Uso interno: roadmap de wakechart",
    "scope": "Mantener actualizado .wakechart/ en este repositorio después de cada cambio.",
    "done_when": "Todos los commits del repositorio están clasificados.",
-   "verification": "wakechart -w .wakechart build --strict.",
+   "verification": "wakechart -w .wakechart all --strict: 43 de 43 commits clasificados.",
    "match": {
     "subject": "roadmap|dogfood|\\.wakechart"
    }
@@ -214,15 +214,14 @@
    "id": "T011",
    "phase": "F3",
    "team": "core",
-   "status": "provisional",
+   "status": "done",
    "title": "Issues e hitos de GitHub como trabajo planificado",
-   "scope": "Importar opcionalmente issues e hitos abiertos como entregables comprometidos o provisionales, vinculados por número.",
+   "scope": "Importar opcionalmente issues e hitos abiertos de GitHub (API REST, sin dependencias) como fases y entregables comprometidos o provisionales, vinculados por número con el campo issue.",
    "done_when": "Un hito aparece como fase con sus issues.",
-   "verification": "Pruebas con respuestas de API registradas.",
-   "estimate": {
-    "start": "2026-12-07T10:00:00-03:00",
-    "end": "2026-12-14T20:00:00-03:00"
-   }
+   "verification": "Pasaron 34 pruebas: hito a fase, issues sin hito, pull requests excluidos, issue ya enlazado sin duplicar, roadmap.json intacto, fallo de red con instantánea previa y repo inválido.",
+   "commits": [
+    "47b393e"
+   ]
   },
   {
    "id": "T012",
