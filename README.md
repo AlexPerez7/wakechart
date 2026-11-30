@@ -190,6 +190,8 @@ Each commit becomes a bar from the previous commit, if that one is close enough 
 
 Set `"session_scope": "author"` in `roadmap.json` to reconstruct sessions separately for each Git author. Wakechart uses the commit email to distinguish authors with the same display name and publishes the display name in the bundle. Run `wakechart all` to refresh an older extraction cache. The default scope is `global`.
 
+The Gantt draws dependency arrows between visible, expanded deliverables. It highlights the longest chain of planned items by estimated duration, including ties. Completed dependencies are treated as satisfied. Planned items with missing or invalid estimates, missing dependencies, or dependency cycles are excluded, as are items depending on them. The calculation uses estimated durations and dependency links and does not reschedule dates or account for resource constraints.
+
 For a completed deliverable, the viewer uses the earliest Git tag whose history contains all assigned commits. `target_version` can set the version explicitly. Run `wakechart all` to add Git ancestry data when regenerating an older bundle.
 
 ## License

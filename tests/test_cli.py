@@ -509,6 +509,14 @@ class WakechartTest(unittest.TestCase):
         roadmap["project"]["now"] = "2027-06-01T10:00:00Z"
         roadmap["project"]["repo_url"] = "https://example.invalid/demo"
         roadmap["teams"] = []
+        for item in (
+            {"id": "T002", "title": "A", "start": "2027-06-01T00:00:00Z", "end": "2027-06-03T00:00:00Z"},
+            {"id": "T003", "title": "B", "start": "2027-06-03T00:00:00Z", "end": "2027-06-06T00:00:00Z", "depends": ["T002"]},
+            {"id": "T004", "title": "C", "start": "2027-06-01T00:00:00Z", "end": "2027-06-02T00:00:00Z"},
+        ):
+            start, end = item.pop("start"), item.pop("end")
+            item.update(phase="F1", status="provisional", estimate={"start": start, "end": end})
+            roadmap["deliverables"].append(item)
         cli.save_json(self.roadmap_path(), roadmap)
         cli.build(ws, "demo", out=lambda _: None)
         page = self.ws / "dist" / "demo.html"

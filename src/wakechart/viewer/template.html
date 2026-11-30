@@ -143,6 +143,10 @@ select.btn { text-transform: none; letter-spacing: 0; font: 13px var(--f-body); 
 .bar.in_progress { background: var(--live); }
 .bar.committed { background: rgba(124, 198, 242, .12); outline: 1px solid var(--done); outline-offset: -1px; }
 .bar.provisional { background: rgba(147, 167, 187, .06); outline: 1px dashed var(--prov); outline-offset: -1px; }
+.bar.critical { outline: 2px solid #ffbd66; outline-offset: 1px; }
+.dependencies { position: absolute; pointer-events: none; overflow: visible; z-index: 2; }
+.dependency { fill: none; stroke: #7394ad; stroke-width: 1.5; }
+.dependency.critical { stroke: #ffbd66; stroke-width: 2.5; }
 .bar:hover { filter: brightness(1.15); }
 .blabel { position: absolute; top: 0; height: 100%; display: flex; align-items: center; padding-left: 8px; color: var(--muted); font-size: 13px; white-space: nowrap; pointer-events: none; }
 .now { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px dashed var(--live); z-index: 2; pointer-events: none; }
@@ -329,6 +333,7 @@ const I18N = {
     date: "Date", subject: "Subject", copied: w => `${w} copied`, copyFail: "Could not copy", imported: n => `Bundle imported: ${n}`,
     importFail: m => `Could not import: ${m}`, notBundle: "not a wakechart bundle", embedded: "embedded", importedTag: "imported",
     importStorage: "Could not save the project. Check the browser's storage space or permissions.",
+    criticalPath: "Critical path", criticalHelp: "Longest dependency chain by estimated duration. Missing estimates or dependencies exclude the affected work.",
     noData: "No data. Build a roadmap with “wakechart all <id>” or import a bundle.", made: "Made with",
     months: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
     days: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
@@ -368,6 +373,7 @@ const I18N = {
     date: "Fecha", subject: "Asunto", copied: w => `${w} copiado`, copyFail: "No se pudo copiar", imported: n => `Bundle importado: ${n}`,
     importFail: m => `No se pudo importar: ${m}`, notBundle: "no es un bundle de wakechart", embedded: "incrustado", importedTag: "importado",
     importStorage: "No se pudo guardar el proyecto. Revisa el espacio o los permisos de almacenamiento del navegador.",
+    criticalPath: "Ruta crítica", criticalHelp: "Cadena de dependencias más larga según las duraciones estimadas. Se excluye el trabajo afectado por estimaciones o dependencias ausentes.",
     noData: "No hay datos. Genera un roadmap con «wakechart all <id>» o importa un bundle.", made: "Hecho con",
     months: ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic"],
     days: ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"],
@@ -420,7 +426,50 @@ const labw = () => parseFloat(getComputedStyle(document.documentElement).getProp
 const hashOf = s => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
 
 /* ---------- data model ---------- */
-let B, R, items, byId, tags, range, now;
+let B, R, items, byId, tags, range, now, critical;
+
+function criticalPath(all) {
+  const map = new Map(all.map(item => [item.id, item]));
+  const memo = new Map(), visiting = new Set();
+  function score(item) {
+    if (memo.has(item.id)) return memo.get(item.id);
+    if (visiting.has(item.id) || !["committed", "provisional"].includes(item.status) ||
+        item._dates?.kind !== "estimate" || !Number.isFinite(item.start) ||
+        !Number.isFinite(item.end) || item.end <= item.start) return null;
+    visiting.add(item.id);
+    const parents = [];
+    let invalid = false;
+    for (const id of item.depends || []) {
+      const parent = map.get(id);
+      if (!parent) { invalid = true; break; }
+      if (parent.status === "done") continue;
+      const result = score(parent);
+      if (!result) { invalid = true; break; }
+      parents.push([id, result]);
+    }
+    visiting.delete(item.id);
+    if (invalid) { memo.set(item.id, null); return null; }
+    const best = Math.max(0, ...parents.map(([, result]) => result.duration));
+    const result = { duration: item.end - item.start + best,
+      parents: parents.filter(([, result]) => result.duration === best).map(([id]) => id) };
+    memo.set(item.id, result);
+    return result;
+  }
+  for (const item of all) score(item);
+  const eligible = [...memo.entries()].filter(([, result]) => result);
+  const maximum = Math.max(0, ...eligible.map(([, result]) => result.duration));
+  const nodes = new Set(), edges = new Set();
+  function mark(id) {
+    if (nodes.has(id)) return;
+    nodes.add(id);
+    for (const parent of memo.get(id).parents) {
+      edges.add(JSON.stringify([parent, id]));
+      mark(parent);
+    }
+  }
+  for (const [id, result] of eligible) if (result.duration === maximum) mark(id);
+  return { nodes, edges };
+}
 
 function load(bundle) {
   B = bundle; R = bundle.roadmap;
@@ -441,6 +490,7 @@ function load(bundle) {
     return { ...d, segs, active, version, lines, start: segs[0]?.[0], end: segs[segs.length - 1]?.[1] };
   });
   byId = new Map(items.map(i => [i.id, i]));
+  critical = criticalPath(items);
   const all = items.flatMap(i => i.segs.flat()).concat([now]);
   const lo = new Date(Math.min(...all)); lo.setHours(0, 0, 0, 0); lo.setDate(lo.getDate() - 1);
   const hi = new Date(Math.max(...all)); hi.setHours(0, 0, 0, 0); hi.setDate(hi.getDate() + 3);
@@ -507,7 +557,7 @@ function groups() {
   return R.phases.map((p, n) => ({ id: p.id, name: `${L.phase} ${n + 1} · ${p.name}`, filter: i => i.phase === p.id }));
 }
 const x = t => (t - range[0]) * ppm;
-const bars = it => it.segs.map(([a, b]) => `<div class="bar ${it.status}" data-id="${esc(it.id)}" style="left:${x(a)}px;width:${Math.max(3, (b - a) * ppm)}px" title="${esc(it.id + " · " + it.title)}"></div>`).join("");
+const bars = it => it.segs.map(([a, b]) => `<div class="bar ${it.status} ${critical.nodes.has(it.id) ? "critical" : ""}" data-id="${esc(it.id)}" style="left:${x(a)}px;width:${Math.max(3, (b - a) * ppm)}px" title="${esc(it.id + " · " + it.title)}"></div>`).join("");
 
 function renderGantt(keepCenter) {
   const g = $("#gantt"), c = $("#gcontent"), lw = labw();
@@ -542,6 +592,22 @@ function renderGantt(keepCenter) {
     <div style="position:relative">${rows || `<div class="empty" style="width:${g.clientWidth}px;position:sticky;left:0">${L.noMatch}</div>`}
       <div class="grid" style="left:${lw}px;width:${trackW}px;background:${gridBg}"></div>
       <div class="now" style="left:${lw + x(now)}px" title="${L.now}"></div></div>`;
+  const body = c.lastElementChild, positions = new Map();
+  for (const row of body.querySelectorAll(".grow-r.item")) {
+    const item = byId.get(row.dataset.id);
+    if (item && Number.isFinite(item.start) && Number.isFinite(item.end))
+      positions.set(item.id, { item, y: row.offsetTop + row.offsetHeight / 2 });
+  }
+  const paths = [];
+  for (const [id, target] of positions) for (const parentId of target.item.depends || []) {
+    const source = positions.get(parentId);
+    if (!source) continue;
+    const x1 = x(source.item.end), x2 = x(target.item.start);
+    const mid = (x1 + x2) / 2;
+    const isCritical = critical.edges.has(JSON.stringify([parentId, id]));
+    paths.push(`<path class="dependency ${isCritical ? "critical" : ""}" d="M ${x1} ${source.y} H ${mid} V ${target.y} H ${x2 - 6} M ${x2 - 10} ${target.y - 4} L ${x2 - 6} ${target.y} L ${x2 - 10} ${target.y + 4}"></path>`);
+  }
+  if (paths.length) body.insertAdjacentHTML("beforeend", `<svg class="dependencies" aria-hidden="true" style="left:${lw}px;top:0" width="${trackW}" height="${body.offsetHeight}">${paths.join("")}</svg>`);
   if (center != null) g.scrollLeft = x(center) - viewW / 2;
   renderTicks();
 }
@@ -591,6 +657,7 @@ function renderToolbar() {
   teamSelect.innerHTML = `<option value="">${L.allTeams}</option>` + teams.map(t => `<option value="${esc(t.id)}" ${t.id === ui.team ? "selected" : ""}>${esc(t.name)}</option>`).join("");
   document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.group === ui.group));
   $("#legend").innerHTML = STATUSES.map(k => `<button data-status="${k}" aria-pressed="${ui.statuses.has(k)}" title="${L.toggle}"><i class="lg ${k}"></i>${L.status[k]}</button>`).join("") +
+    `<span title="${esc(L.criticalHelp)}"><i class="lg" style="outline:2px solid #ffbd66"></i> ${L.criticalPath}</span>` +
     `<span style="display:inline-flex;align-items:center"><i class="lg nowmark"></i>${L.now} · ${dfull(now)}</span>`;
 }
 

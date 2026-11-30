@@ -16,6 +16,25 @@
     expect(document.querySelector('[data-group="phase"]').getAttribute("aria-selected") === "true",
            "phase tab selected after hiding Teams");
     document.querySelector("#expandAll").click();
+    expect(critical.nodes.has("T002") && critical.nodes.has("T003") && !critical.nodes.has("T004"),
+           "longest estimated chain selected");
+    expect(document.querySelectorAll(".dependency.critical").length === 1, "critical dependency arrow");
+    const fixture = [
+      { id: "a", status: "provisional", _dates: { kind: "estimate" }, start: 0, end: 2 },
+      { id: "b", status: "provisional", _dates: { kind: "estimate" }, start: 2, end: 5, depends: ["a"] },
+      { id: "c", status: "provisional", _dates: { kind: "unknown" }, depends: ["a"] },
+      { id: "d", status: "provisional", _dates: { kind: "estimate" }, start: 0, end: 20, depends: ["c"] },
+      { id: "e", status: "provisional", _dates: { kind: "estimate" }, start: 0, end: 20, depends: ["missing"] },
+      { id: "f", status: "provisional", _dates: { kind: "estimate" }, start: 0, end: 20, depends: ["g"] },
+      { id: "g", status: "provisional", _dates: { kind: "estimate" }, start: 0, end: 20, depends: ["f"] },
+    ];
+    const chain = criticalPath(fixture);
+    expect(chain.nodes.size === 2 && chain.nodes.has("a") && chain.nodes.has("b"),
+           "missing dates, dependencies and cycles excluded");
+    document.querySelector("#collapseAll").click();
+    expect(!document.querySelector(".dependencies"), "collapsed rows hide arrows");
+    document.querySelector("#expandAll").click();
+    expect(document.querySelectorAll(".dependency.critical").length === 1, "arrows return on expand");
     const opener = document.querySelector('.item[data-id="T001"] .lab');
     opener.focus();
     press("Enter");
