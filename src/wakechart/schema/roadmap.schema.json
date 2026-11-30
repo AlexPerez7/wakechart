@@ -165,6 +165,11 @@
       "type": "string",
       "description": "Repository document it comes from (for planned work)."
      },
+     "issue": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "GitHub issue number. With \"github\" set in project.json, the viewer links it and the issue is not imported twice."
+     },
      "depends": {
       "type": "array",
       "items": {

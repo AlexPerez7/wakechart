@@ -105,6 +105,18 @@ Use `wakechart build --json` or `wakechart all --json` to get a JSON object on s
 
 During extraction, wakechart reads unchecked Markdown checklist items from `TODO.md` and `ROADMAP.md` in the repository root. The Notes view lists them with their file and line as suggestions for review. Checklists in fenced code blocks and checked items are ignored. Run `wakechart all` to refresh them after editing the files. Suggestions do not change `roadmap.json` or its progress.
 
+## GitHub issues and milestones
+
+Optionally import open GitHub work as planned deliverables. Add the repository to `project.json`:
+
+```json
+{ "github": { "repo": "owner/name" } }
+```
+
+`wakechart extract` (and `all`) then reads open milestones and open issues (pull requests excluded) from the GitHub REST API using only the standard library. Public repositories need no token; set `GITHUB_TOKEN` for private ones or higher rate limits. The token is only sent to `api.github.com`.
+
+At build time each milestone becomes a phase (`gh-m<number>`) and each of its issues a `committed` deliverable `GH<number>`. Issues without a milestone go to a `gh-backlog` phase as `provisional`. Nothing is written to `roadmap.json`, and imports count in the progress total. To track an issue yourself, set `"issue": 12` on a deliverable: it gets a link to the issue and is not imported twice. If GitHub cannot be reached, extraction warns and keeps the previous snapshot.
+
 The viewer's progress percentage is the number of deliverables marked `done` divided by all deliverables, including provisional work. Adding planned work therefore updates the percentage. The language switch translates viewer controls; roadmap text and Git subjects appear in their original language.
 
 ## Files

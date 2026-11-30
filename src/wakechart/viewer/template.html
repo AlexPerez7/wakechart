@@ -741,7 +741,7 @@ function openItem(id, opener = document.activeElement) {
         <div><h4>${L.includes}</h4><p>${esc(it.scope || "—")}</p></div>
         <div><h4>${L.doneWhen}</h4><p>${esc(it.done_when || "—")}</p></div>
         <div><h4>${L.verification}</h4><p>${esc(it.verification || "—")}</p></div>
-        ${it.source ? `<div><h4>${L.source}</h4><p class="mono" style="font-size:12px">${esc(it.source)}</p></div>` : ""}
+        ${it.source || it._issue ? `<div><h4>${L.source}</h4><p class="mono" style="font-size:12px">${it.source ? esc(it.source) : ""}${it._issue ? `${it.source ? " · " : ""}${safeUrl(it._issue.url) ? `<a href="${esc(safeUrl(it._issue.url))}" target="_blank" rel="noopener">GitHub #${esc(it._issue.number)}</a>` : `#${esc(it._issue.number)}`}` : ""}</p></div>` : ""}
         <div><h4>${L.commitsL}${it._commits?.length ? ` · ${it._commits.length}` : ""}</h4>${commits ? `<ul class="commits">${commits}</ul>` : `<p style="color:var(--muted)">${L.noCommitsYet}</p>`}</div>
       </section>
     </div></div>`;

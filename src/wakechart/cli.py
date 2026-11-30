@@ -11,9 +11,12 @@ import fnmatch
 import hashlib
 import html
 import json
+import os
 import re
 import subprocess
 import sys
+import urllib.error
+import urllib.request
 from importlib import resources
 from pathlib import Path
 
@@ -24,6 +27,9 @@ EXTRACT_CACHE_VERSION = 2
 SEP = "\x1e"  # between commits
 FS = "\x1f"   # between header fields
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+GITHUB_REPO_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
+GITHUB_API = "https://api.github.com"
+GITHUB_MAX_PAGES = 10  # 100 items per page
 
 
 class WakeError(Exception):
@@ -184,6 +190,91 @@ def checklist_suggestions(repo: Path) -> list[dict]:
     return suggestions
 
 
+def github_get(path: str) -> list:
+    """GET one page of the GitHub REST API (always api.github.com; token only from the environment)."""
+    headers = {"Accept": "application/vnd.github+json", "User-Agent": "wakechart"}
+    token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    request = urllib.request.Request(GITHUB_API + path, headers=headers)
+    with urllib.request.urlopen(request, timeout=20) as response:
+        return json.loads(response.read().decode("utf-8"))
+
+
+def github_items(path: str) -> list[dict]:
+    items: list[dict] = []
+    for page in range(1, GITHUB_MAX_PAGES + 1):
+        chunk = github_get(f"{path}{'&' if '?' in path else '?'}per_page=100&page={page}")
+        items.extend(chunk)
+        if len(chunk) < 100:
+            break
+    return items
+
+
+def github_snapshot(repo: str) -> dict:
+    """Open milestones and open issues (pull requests excluded) of a GitHub repository."""
+    milestones = [{"number": m["number"], "title": m["title"], "description": m.get("description") or "",
+                   "due_on": m.get("due_on"), "url": m.get("html_url", "")}
+                  for m in github_items(f"/repos/{repo}/milestones?state=open&sort=due_on")]
+    issues = []
+    for i in github_items(f"/repos/{repo}/issues?state=open"):
+        if "pull_request" in i:
+            continue
+        milestone = i.get("milestone") or {}
+        issues.append({"number": i["number"], "title": i["title"], "url": i.get("html_url", ""),
+                       "milestone": milestone.get("number"),
+                       "labels": [l["name"] for l in i.get("labels", []) if isinstance(l, dict)]})
+    return {"repo": repo, "fetched_at": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
+            "milestones": milestones, "issues": issues}
+
+
+def import_github(roadmap: dict, snapshot: dict | None) -> int:
+    """Add open milestones as phases and open issues as deliverables, in memory only.
+
+    Issues already linked by a deliverable's `issue` number are not duplicated; they only
+    receive their link. Returns the number of imported deliverables."""
+    if not snapshot:
+        return 0
+    issues = {i["number"]: i for i in snapshot.get("issues", [])}
+    linked = set()
+    for it in roadmap["deliverables"]:
+        number = it.get("issue")
+        if number in issues:
+            linked.add(number)
+            it["_issue"] = {"number": number, "url": issues[number]["url"]}
+    es = roadmap["project"].get("lang") == "es"
+    milestones = {m["number"]: m for m in snapshot.get("milestones", [])}
+    phase_ids = {p["id"] for p in roadmap["phases"]}
+    groups: dict = {}
+    for number in sorted(issues):
+        if number not in linked:
+            issue = issues[number]
+            groups.setdefault(issue["milestone"] if issue["milestone"] in milestones else None, []).append(issue)
+    order = sorted((n for n in groups if n is not None),
+                   key=lambda n: (milestones[n].get("due_on") or "9999", n))
+    added = 0
+    for key in order + ([None] if None in groups else []):
+        if key is None:
+            phase = {"id": "gh-backlog", "name": "Issues sin hito" if es else "Issues without milestone", "goal": ""}
+            status = "provisional"
+        else:
+            m = milestones[key]
+            phase = {"id": f"gh-m{key}", "name": m["title"], "goal": m.get("description", "")}
+            status = "committed"
+        if phase["id"] in phase_ids:
+            continue  # a hand-written phase with that id wins
+        roadmap["phases"].append(phase)
+        for issue in groups[key]:
+            item = {"id": f"GH{issue['number']}", "phase": phase["id"], "status": status,
+                    "title": issue["title"], "source": f"GitHub #{issue['number']}",
+                    "_issue": {"number": issue["number"], "url": issue["url"]}, "_imported": True}
+            if issue["labels"]:
+                item["scope"] = ", ".join(issue["labels"])
+            roadmap["deliverables"].append(item)
+            added += 1
+    return added
+
+
 def extract(ws: Workspace, pid: str, out=print) -> dict:
     pj, gj, _ = ws.files(pid)
     if not pj.exists():
@@ -268,6 +359,19 @@ def extract(ws: Workspace, pid: str, out=print) -> dict:
         name, obj, date, cur = line.split(FS)
         branches.append({"name": name, "commit": obj, "date": date, "current": cur == "*"})
 
+    github = None
+    github_cfg = cfg.get("github")
+    if github_cfg:
+        repo_name = github_cfg.get("repo") if isinstance(github_cfg, dict) else github_cfg
+        if not isinstance(repo_name, str) or not GITHUB_REPO_RE.match(repo_name):
+            raise WakeError("github.repo in project.json must look like owner/name")
+        try:
+            github = github_snapshot(repo_name)
+        except (urllib.error.URLError, OSError, ValueError, KeyError) as error:
+            out(f"  warning: GitHub issues not refreshed ({error})")
+            previous = old.get("github")
+            github = previous if previous and previous.get("repo") == repo_name else None
+
     data = {
         "schema": SCHEMA_VERSION,
         "cache_version": EXTRACT_CACHE_VERSION,
@@ -281,6 +385,7 @@ def extract(ws: Workspace, pid: str, out=print) -> dict:
         "branches": branches,
         "tags": tags,
         "suggestions": checklist_suggestions(repo),
+        "github": github,
         "tag_reachability": tag_reachability(repo, tags, commit_tips, {c["hash"] for c in commits}),
         "commits": commits,
     }
@@ -358,6 +463,8 @@ def validation_errors(roadmap) -> list[str]:
             errs.append(f"{where}: status must be one of {sorted(STATUSES)}")
         if it.get("priority") and it["priority"] not in PRIORITIES:
             errs.append(f"{where}: priority must be one of {list(PRIORITIES)}")
+        if "issue" in it and (type(it["issue"]) is not int or it["issue"] < 1):
+            errs.append(f"{where}: issue must be a positive GitHub issue number")
         for dep in it.get("depends", []):
             if dep not in ids:
                 errs.append(f"{where}: unknown dependency {dep!r}")
@@ -519,7 +626,10 @@ def build(ws: Workspace, pid: str, out_dir: Path | None = None, index: bool = Fa
     roadmap = load_json(rj)
     validate(roadmap)
     gitdata = load_json(gj) if gj.exists() else {}
+    imported = import_github(roadmap, gitdata.get("github"))
     stats = resolve(roadmap, gitdata, out)
+    if imported:
+        out(f"  {imported} GitHub issues imported from {gitdata['github']['repo']}")
     bundle = {
         "wakechart": __version__,
         "roadmap": roadmap,

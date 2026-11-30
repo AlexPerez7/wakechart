@@ -106,6 +106,77 @@ class WakechartTest(unittest.TestCase):
         self.assertEqual(code, 0, err)
         return json.loads((self.ws / "projects" / "demo" / "git.json").read_text(encoding="utf-8"))
 
+    def github_fixture(self, path):
+        if "/milestones" in path:
+            return [{"number": 2, "title": "v1.0", "description": "Primera versión", "due_on": "2026-12-31T00:00:00Z",
+                     "html_url": "https://github.com/o/r/milestone/2"},
+                    {"number": 1, "title": "v0.9", "description": "", "due_on": "2026-12-01T00:00:00Z",
+                     "html_url": "https://github.com/o/r/milestone/1"}]
+        return [{"number": 5, "title": "Con hito", "html_url": "https://github.com/o/r/issues/5",
+                 "milestone": {"number": 2}, "labels": [{"name": "bug"}]},
+                {"number": 6, "title": "<b>Sin hito</b>", "html_url": "https://github.com/o/r/issues/6",
+                 "milestone": None, "labels": []},
+                {"number": 7, "title": "Un pull request", "html_url": "https://github.com/o/r/pull/7",
+                 "pull_request": {}, "milestone": {"number": 2}, "labels": []},
+                {"number": 8, "title": "Ya enlazado", "html_url": "https://github.com/o/r/issues/8",
+                 "milestone": {"number": 1}, "labels": []}]
+
+    def test_github_milestones_become_phases_without_touching_roadmap(self):
+        wake("-w", str(self.ws), "new", "demo", str(self.repo))
+        pj = self.ws / "projects" / "demo" / "project.json"
+        cfg = json.loads(pj.read_text(encoding="utf-8"))
+        cfg["github"] = {"repo": "o/r"}
+        pj.write_text(json.dumps(cfg), encoding="utf-8")
+        r = json.loads(self.roadmap_path().read_text(encoding="utf-8"))
+        r["deliverables"][0]["issue"] = 8
+        self.roadmap_path().write_text(json.dumps(r), encoding="utf-8")
+        original = self.roadmap_path().read_bytes()
+        with patch.object(cli, "github_get", side_effect=self.github_fixture):
+            code, out, err = wake("-w", str(self.ws), "all", "demo", "--strict")
+        self.assertEqual(code, 0, err)
+        self.assertIn("2 GitHub issues imported from o/r", out)
+        self.assertEqual(self.roadmap_path().read_bytes(), original)
+        bundle = json.loads((self.ws / "dist" / "demo.bundle.json").read_text(encoding="utf-8"))
+        phases = {p["id"]: p for p in bundle["roadmap"]["phases"]}
+        self.assertEqual(phases["gh-m2"]["name"], "v1.0")
+        self.assertEqual(phases["gh-m2"]["goal"], "Primera versión")
+        self.assertNotIn("gh-m1", phases, "milestone whose only issue is linked adds no phase")
+        items = {d["id"]: d for d in bundle["roadmap"]["deliverables"]}
+        self.assertEqual((items["GH5"]["phase"], items["GH5"]["status"]), ("gh-m2", "committed"))
+        self.assertEqual((items["GH6"]["phase"], items["GH6"]["status"]), ("gh-backlog", "provisional"))
+        self.assertNotIn("GH7", items, "pull requests are not issues")
+        self.assertNotIn("GH8", items, "an issue linked by a deliverable is not imported twice")
+        self.assertEqual(items["T001"]["_issue"], {"number": 8, "url": "https://github.com/o/r/issues/8"})
+        self.assertEqual(items["GH5"]["_issue"]["url"], "https://github.com/o/r/issues/5")
+        html = (self.ws / "dist" / "demo.html").read_text(encoding="utf-8")
+        self.assertNotIn("<b>Sin hito</b>", html)
+
+    def test_github_failure_keeps_previous_snapshot_and_bad_repo_is_rejected(self):
+        wake("-w", str(self.ws), "new", "demo", str(self.repo))
+        pj = self.ws / "projects" / "demo" / "project.json"
+        cfg = json.loads(pj.read_text(encoding="utf-8"))
+        cfg["github"] = {"repo": "o/r"}
+        pj.write_text(json.dumps(cfg), encoding="utf-8")
+        with patch.object(cli, "github_get", side_effect=self.github_fixture):
+            self.assertEqual(wake("-w", str(self.ws), "extract", "demo")[0], 0)
+        with patch.object(cli, "github_get", side_effect=OSError("offline")):
+            code, out, err = wake("-w", str(self.ws), "extract", "demo")
+        self.assertEqual(code, 0, err)
+        self.assertIn("GitHub issues not refreshed", out)
+        saved = json.loads((self.ws / "projects" / "demo" / "git.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(saved["github"]["issues"]), 3)
+        cfg["github"] = {"repo": "not a repo"}
+        pj.write_text(json.dumps(cfg), encoding="utf-8")
+        code, _, err = wake("-w", str(self.ws), "extract", "demo")
+        self.assertEqual(code, 1)
+        self.assertIn("owner/name", err)
+
+    def test_issue_number_must_be_positive_integer(self):
+        wake("-w", str(self.ws), "new", "demo", str(self.repo))
+        r = json.loads(self.roadmap_path().read_text(encoding="utf-8"))
+        r["deliverables"][0]["issue"] = "12"
+        self.assertTrue(any("issue must be" in e for e in cli.validation_errors(r)))
+
     def test_incremental_numstat_only_reads_uncached_commits(self):
         initial = self.extract_demo()
         ws = cli.Workspace(self.ws)
