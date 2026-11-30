@@ -118,7 +118,15 @@
     const handle = document.querySelector(".ghead .resizer");
     handle.focus(); key("ArrowRight", handle);
     expect(labw() === 180, "keyboard resizes the title column");
-    setLabWidth(300);
+    setLabWidth(340);
+    document.querySelector('[data-scale="6h"]').click();
+    document.querySelector("#gantt").scrollLeft = 0; renderTicks();
+    expect(document.querySelector("#htrack .tick.edge"), "first axis label is edge-aligned");
+    const gl = document.querySelector("#gantt").getBoundingClientRect().left + labw();
+    expect([...document.querySelectorAll("#htrack .tick")].every(t => t.getBoundingClientRect().right <= 0 || t.getBoundingClientRect().left >= gl - 1),
+           "no axis label is clipped by the title column");
+    expect(getComputedStyle(document.documentElement).getPropertyValue("--labw").trim() === "340px", "default title column is 340px");
+    document.querySelector('[data-scale="fit"]').click();
     document.querySelector("#collapseAll").click();
     expect(!document.querySelector(".dependencies"), "collapsed rows hide arrows");
     document.querySelector("#expandAll").click();
