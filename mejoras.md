@@ -178,6 +178,6 @@ Zonas horarias mixtas (bug 1), `match` con `from`/`to`, hash explícito que le g
 
 ### 16. Publicar en PyPI
 
-**Pendiente en T010.**
+**Parcial en T010 (`8db3721`).** Preparado el workflow de publicación confiable y validados el wheel y la distribución fuente con `twine check`. Quedan la configuración del publicador en PyPI, la publicación y la instalación de prueba con pipx.
 
 Hoy se instala desde git `main`. Con tags y PyPI: `pipx install wakechart`.

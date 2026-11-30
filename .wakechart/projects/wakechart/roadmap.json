@@ -195,18 +195,17 @@
    "id": "T010",
    "phase": "F2",
    "team": "ship",
-   "status": "provisional",
+   "status": "in_progress",
    "title": "Release on PyPI",
    "scope": "pipx install wakechart, trusted publishing from a workflow.",
    "done_when": "pipx install wakechart works.",
-   "verification": "Install on a clean machine.",
+   "verification": "CI workflow publish.yml builds and checks distributions before trusted publishing. Locally built wheel and source distribution passed twine check. Pending PyPI trusted publisher configuration, publication and clean pipx install.",
    "depends": [
     "T008"
    ],
-   "estimate": {
-    "start": "2026-12-03T10:00:00-03:00",
-    "end": "2026-12-04T20:00:00-03:00"
-   }
+   "commits": [
+    "8db3721"
+   ]
   },
   {
    "id": "T011",
