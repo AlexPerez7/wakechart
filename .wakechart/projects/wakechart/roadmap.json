@@ -255,15 +255,14 @@
    "id": "T014",
    "phase": "F4",
    "team": "viewer",
-   "status": "provisional",
+   "status": "done",
    "title": "Flechas de dependencias y ruta crítica",
    "scope": "Dibujar las dependencias en el Gantt y destacar la ruta que determina la fecha de término.",
    "done_when": "El trabajo planificado muestra qué bloquea la publicación.",
-   "verification": "Revisión visual en el proyecto piloto.",
-   "estimate": {
-    "start": "2026-12-22T10:00:00-03:00",
-    "end": "2026-12-30T20:00:00-03:00"
-   }
+   "verification": "Pasaron 30 pruebas con Chromium habilitado. tests/viewer_checks.js verifica la ruta estimada, las flechas, el plegado y los casos con fechas, dependencias o ciclos incompletos. Se revisó visualmente una cadena de tres entregables.",
+   "commits": [
+    "6cae7d7"
+   ]
   },
   {
    "id": "T015",
