@@ -356,6 +356,37 @@ class WakechartTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("unclassified", err)
 
+    def test_match_date_bounds_are_inclusive_across_timezones(self):
+        data = self.extract_demo()
+        roadmap = cli.load_json(self.roadmap_path())
+        roadmap["deliverables"][0]["match"] = {
+            "subject": "^feat:",
+            "from": "2026-01-01T07:00:00-03:00",
+            "to": "2026-01-01T11:30:00+01:00",
+        }
+        stats = cli.resolve(roadmap, data, out=lambda _: None)
+        self.assertEqual([c["subject"] for c in roadmap["deliverables"][0]["_commits"]],
+                         ["feat: first", "feat: second"])
+        self.assertEqual([c["subject"] for c in stats["unclassified"]], ["docs: readme"])
+        roadmap["deliverables"][0]["match"]["from"] = "2026-01-01T10:00:01Z"
+        roadmap["deliverables"][0]["match"]["to"] = "2026-01-01T10:29:59Z"
+        stats = cli.resolve(roadmap, data, out=lambda _: None)
+        self.assertEqual(stats["classified"], 0)
+
+    def test_explicit_hash_takes_precedence_over_earlier_match_rule(self):
+        data = self.extract_demo()
+        roadmap = cli.load_json(self.roadmap_path())
+        roadmap["deliverables"][0]["match"] = {"subject": "^feat:"}
+        roadmap["deliverables"].append({
+            "id": "T002", "phase": "F1", "status": "done", "title": "Explicit",
+            "commits": [data["commits"][0]["hash"][:12]],
+        })
+        cli.resolve(roadmap, data, out=lambda _: None)
+        self.assertEqual([c["subject"] for c in roadmap["deliverables"][0]["_commits"]],
+                         ["feat: second"])
+        self.assertEqual([c["subject"] for c in roadmap["deliverables"][1]["_commits"]],
+                         ["feat: first"])
+
     def test_reconstructed_dates(self):
         wake("-w", str(self.ws), "new", "demo", str(self.repo))
         wake("-w", str(self.ws), "all", "demo")
