@@ -301,17 +301,16 @@
    "id": "T017",
    "phase": "F5",
    "team": "core",
-   "status": "committed",
+   "status": "done",
    "priority": null,
    "title": "Discipline rules and merge commits (items 20, 22)",
    "scope": "Case-insensitive extensions and **/ patterns in the template; project option for merges (skip, follow-parent, classify).",
    "done_when": "README.MD and pkg/tests/x.py classify correctly; PR merges never show as unclassified.",
-   "verification": "Unit tests.",
+   "verification": "tests/test_cli.py: test_default_disciplines_cover_case_and_nested_paths, test_extract_refreshes_legacy_discipline_cache, test_merge_policies_on_detached_pr_checkout. All 21 unit tests passed.",
    "source": "mejoras.md",
-   "estimate": {
-    "start": "2026-12-04T10:00:00-03:00",
-    "end": "2026-12-05T20:00:00-03:00"
-   },
+   "commits": [
+    "b1263a3"
+   ],
    "depends": [
     "T015"
    ]
