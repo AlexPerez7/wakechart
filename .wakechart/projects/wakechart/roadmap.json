@@ -319,17 +319,16 @@
    "id": "T018",
    "phase": "F5",
    "team": "core",
-   "status": "provisional",
+   "status": "done",
    "priority": null,
    "title": "Truly incremental extraction (items 7, 8)",
    "scope": "List hashes first and ask numstat only for new commits; parse dates once in resolve.",
    "done_when": "A second extract on a large repository is much faster than the first.",
-   "verification": "Timing on a repository with thousands of commits.",
+   "verification": "Windows benchmark on a synthetic repository with 5,000 commits and 8 file changes per commit. Over three runs, median extraction time dropped from 2.955 s without a cache to 0.921 s with a cache (3.21x). Regression tests: test_incremental_numstat_only_reads_uncached_commits and test_resolve_parses_each_commit_date_once. All 23 unit tests passed.",
    "source": "mejoras.md",
-   "estimate": {
-    "start": "2026-12-07T10:00:00-03:00",
-    "end": "2026-12-08T20:00:00-03:00"
-   },
+   "commits": [
+    "9e070ff"
+   ],
    "depends": [
     "T015"
    ]
