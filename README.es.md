@@ -18,7 +18,7 @@ wakechart lee los commits, etiquetas y ramas de un repositorio. Un agente de IA 
 ## Instalación
 
 ```sh
-pipx install git+https://github.com/AlexPerez7/wakechart
+pipx install wakechart
 ```
 
 ## Inicio rápido

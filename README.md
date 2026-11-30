@@ -18,8 +18,8 @@ wakechart reads a repository's commits, tags and branches, and an AI agent (Clau
 ## Install
 
 ```sh
-pipx install git+https://github.com/AlexPerez7/wakechart
-# or: pip install git+https://github.com/AlexPerez7/wakechart
+pipx install wakechart
+# or: pip install wakechart
 ```
 
 ## Quick start
