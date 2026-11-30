@@ -93,9 +93,27 @@ main {
 .activity { padding: 14px 16px; display: flex; flex-direction: column; min-width: 0; }
 .h-label { font: 600 12px var(--f-display); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
 .act-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.act-list li { display: grid; grid-template-columns: 74px 64px minmax(0, 1fr) auto; gap: 10px; align-items: baseline; padding: 5px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.act-list li { display: grid; grid-template-columns: 84px 64px 46px minmax(0, 1fr) auto; gap: 10px; align-items: baseline; padding: 5px 0; border-top: 1px solid var(--line); font-size: 13px; }
 .act-list .t { color: var(--muted); font-family: var(--f-mono); font-size: 12px; }
 .act-list .h { color: var(--accent); font-family: var(--f-mono); font-size: 12px; }
+.act-list .h a { color: inherit; text-decoration: none; } .act-list .h a:hover { text-decoration: underline; }
+.act-list .pm { opacity: .7; }
+.chipid { background: none; border: 1px solid var(--line-2); color: var(--accent); font: 500 12px var(--f-mono); padding: 0 6px; line-height: 1.5; }
+.chipid:hover { border-color: var(--accent); }
+.hero-extra { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 28px; margin-top: auto; }
+.phasebar-wrap { flex: 1 1 260px; min-width: 0; }
+.phasebar { display: flex; gap: 3px; margin-top: 6px; }
+.phasebar span { flex: 1; height: 8px; background: var(--line-2); } .phasebar i { display: block; height: 100%; background: var(--done); }
+.nextup { margin: 0; display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1 1 260px; }
+.nextup .h-label { margin: 0; flex: none; } .nextup .nt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.done-badge { font: 700 15px var(--f-display); letter-spacing: .12em; text-transform: uppercase; color: var(--plus); }
+.kpi.complete b { color: var(--plus); } .kpi.complete .bar-progress i { background: var(--plus); }
+.stack { display: flex; height: 4px; margin-top: 6px; gap: 1px; background: var(--line-2); }
+.stack i { display: block; min-width: 0; } .stack i.done { background: var(--done); } .stack i.in_progress { background: var(--live); }
+.stack i.committed { background: rgba(124, 198, 242, .35); } .stack i.provisional { background: var(--prov); opacity: .5; }
+.blocks { display: flex; gap: 2px; margin-top: 6px; height: 4px; }
+.blocks i { flex: 1; background: var(--line-2); } .blocks i.on { background: var(--done); } .blocks i.part { background: linear-gradient(90deg, var(--done) 50%, var(--line-2) 50%); }
+.spark { display: block; width: 100%; height: 14px; margin-top: 4px; fill: var(--done); }
 .act-list .s { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pm { font-family: var(--f-mono); font-size: 12px; white-space: nowrap; }
 .pm .p { color: var(--plus); } .pm .m { color: var(--minus); margin-left: 4px; }
@@ -256,7 +274,7 @@ table.t td { padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-al
   main { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
   .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hero h1 { font-size: 24px; }
-  .act-list li { grid-template-columns: 64px minmax(0, 1fr) auto; } .act-list .h { display: none; }
+  .act-list li { grid-template-columns: 64px auto minmax(0, 1fr) auto; } .act-list .h { display: none; }
   .tabs button { padding: 8px 14px; font-size: 13px; }
   .search { width: 100%; }
   .grow-r.item .lab { padding-left: 12px; } .lab .id { display: none; }
@@ -308,6 +326,7 @@ table.t td { padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-al
       <div class="row1"><h1 id="pname">—</h1><select class="proj-select" id="projSel" data-ta="project"></select></div>
       <p class="sub" id="psub"></p>
       <div class="kpis" id="kpis"></div>
+      <div class="hero-extra" id="heroExtra"></div>
     </section>
     <section class="panel activity">
       <h2 class="h-label" data-t="recent"></h2>
@@ -390,6 +409,8 @@ const I18N = {
     months: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
     days: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
     scale: { fit: "Fit", "6h": "6 h", "1d": "1 day", "3d": "3 days", "1w": "1 week", "1m": "1 month" },
+    nextUp: "Next up", complete: "Project complete", phaseProgress: "Phase progress", perDay: "Commits per day", statusMix: "Deliverables by status",
+    justNow: "just now", agoMin: n => `${n} min ago`, agoH: n => `${n} h ago`, agoD: n => `${n} d ago`,
     fitHelp: "Fit the visible deliverables. Ctrl+wheel zooms, drag to pan, double-click a phase to zoom to it."
   },
   es: {
@@ -433,6 +454,8 @@ const I18N = {
     months: ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic"],
     days: ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"],
     scale: { fit: "Ajustar", "6h": "6 h", "1d": "1 día", "3d": "3 días", "1w": "1 semana", "1m": "1 mes" },
+    nextUp: "Siguiente", complete: "Proyecto completado", phaseProgress: "Avance por fase", perDay: "Commits por día", statusMix: "Entregables por estado",
+    justNow: "ahora", agoMin: n => `hace ${n} min`, agoH: n => `hace ${n} h`, agoD: n => `hace ${n} d`,
     fitHelp: "Ajusta a los entregables visibles. Ctrl+rueda hace zoom, arrastra para desplazar y doble clic en una fase la amplía."
   }
 };
@@ -580,6 +603,13 @@ function setLang(lang) {
 }
 
 /* ---------- header ---------- */
+function ago(ms) {
+  if (ms < 6e4) return L.justNow;
+  if (ms < 36e5) return L.agoMin(Math.round(ms / 6e4));
+  if (ms < 864e5) return L.agoH(Math.floor(ms / 36e5));
+  if (ms < 14 * 864e5) return L.agoD(Math.floor(ms / 864e5));
+  return "";
+}
 function renderHeader() {
   const p = R.project;
   $("#pname").textContent = p.name; $("#brand").textContent = (p.name || "wakechart").split(/[-_ ]/)[0].toUpperCase();
@@ -588,15 +618,37 @@ function renderHeader() {
   const done = items.filter(i => i.status === "done").length;
   const phasesDone = R.phases.filter(ph => { const its = items.filter(i => i.phase === ph.id); return its.length && its.every(i => i.status === "done"); }).length;
   const pct = items.length ? Math.round(done / items.length * 100) : 0;
+  const stat = k => items.filter(i => i.status === k).length;
+  const phaseStats = R.phases.map(ph => {
+    const its = items.filter(i => i.phase === ph.id), d = its.filter(i => i.status === "done").length;
+    return { ph, d, n: its.length, full: its.length > 0 && d === its.length };
+  });
+  const complete = items.length > 0 && done === items.length;
+  const times = items.flatMap(i => (i._commits || []).map(c => T(c.date)));
+  const DAYS = 14, lastDay = new Date(Math.max(now, ...times)); lastDay.setHours(0, 0, 0, 0);
+  const perDay = Array(DAYS).fill(0);
+  for (const t of times) { const k = DAYS - 1 - Math.round((lastDay - new Date(t).setHours(0, 0, 0, 0)) / 864e5); if (k >= 0 && k < DAYS) perDay[k]++; }
+  const peak = Math.max(1, ...perDay);
+  const spark = `<svg class="viz spark" viewBox="0 0 ${DAYS * 8} 22" preserveAspectRatio="none" role="img" aria-label="${esc(L.perDay)}">${perDay.map((n, k) => `<rect x="${k * 8}" width="6" y="${22 - Math.max(n ? 2 : 0, n / peak * 22)}" height="${Math.max(n ? 2 : 0, n / peak * 22)}"></rect>`).join("")}</svg>`;
   $("#kpis").innerHTML = `
-    <div class="kpi"><b>${pct}%</b><span>${L.progress}</span><div class="bar-progress"><i style="width:${pct}%"></i></div></div>
-    <div class="kpi"><b class="num">${done}/${items.length}</b><span>${L.deliverables}</span></div>
-    <div class="kpi"><b class="num">${phasesDone}/${R.phases.length}</b><span>${L.phases}</span></div>
-    <div class="kpi"><b class="num">${B.stats?.total ?? 0}</b><span>${L.commits} · ${tags.length} ${L.tags}</span></div>`;
-  const recent = items.flatMap(i => i._commits || []).sort((a, b) => T(b.date) - T(a.date)).slice(0, 6);
-  $("#activity").innerHTML = recent.length ? recent.map(c => {
+    <div class="kpi ${complete ? "complete" : ""}"><b>${pct}%</b><span>${L.progress}</span><div class="bar-progress viz"><i style="width:${pct}%"></i></div></div>
+    <div class="kpi"><b class="num">${done}/${items.length}</b><span>${L.deliverables}</span><div class="stack viz" role="img" aria-label="${esc(L.statusMix)}" title="${esc(L.statusMix)}">${STATUSES.map(k => `<i class="${k}" style="flex:${stat(k)}" title="${esc(L.statusShort[k])}: ${stat(k)}"></i>`).join("")}</div></div>
+    <div class="kpi"><b class="num">${phasesDone}/${R.phases.length}</b><span>${L.phases}</span><div class="blocks viz">${phaseStats.map(p => `<i class="${p.full ? "on" : p.d ? "part" : ""}" title="${esc(p.ph.name)}: ${p.d}/${p.n}"></i>`).join("")}</div></div>
+    <div class="kpi"><b class="num">${B.stats?.total ?? 0}</b><span>${L.commits} · ${tags.length} ${L.tags}</span>${spark}</div>`;
+  const order = { in_progress: 0, committed: 1, provisional: 2 };
+  const next = items.filter(i => i.status !== "done").sort((a, b) => (order[a.status] ?? 3) - (order[b.status] ?? 3) ||
+    R.phases.findIndex(p => p.id === a.phase) - R.phases.findIndex(p => p.id === b.phase) || (a.start ?? Infinity) - (b.start ?? Infinity))[0];
+  $("#heroExtra").innerHTML = `
+    <div class="phasebar-wrap"><span class="h-label">${L.phaseProgress}</span>
+      <div class="phasebar" role="img" aria-label="${esc(L.phaseProgress)}">${phaseStats.map(p => `<span title="${esc(p.ph.name)}: ${p.d}/${p.n}"><i style="width:${p.n ? p.d / p.n * 100 : 0}%"></i></span>`).join("")}</div></div>
+    <p class="nextup">${complete ? `<span class="done-badge">✓ ${L.complete}</span>` : next ? `<span class="h-label">${L.nextUp}</span><button class="chipid" data-open="${esc(next.id)}">${esc(next.id)}</button><span class="nt">${esc(next.title)}</span>` : ""}</p>`;
+  const repo = safeUrl(R.project.repo_url).replace(/\/$/, "");
+  const recent = items.flatMap(i => (i._commits || []).map(c => ({ c, id: i.id }))).sort((a, b) => T(b.c.date) - T(a.c.date)).slice(0, 6);
+  $("#activity").innerHTML = recent.length ? recent.map(({ c, id }) => {
     const [p2, m2] = Object.values(c.disciplines || {}).reduce((a, [x, y]) => [a[0] + x, a[1] + y], [0, 0]);
-    return `<li><span class="t">${dshort(T(c.date))} ${hm(T(c.date))}</span><span class="h">${esc(c.hash)}</span><span class="s" title="${esc(c.subject)}">${esc(c.subject)}</span><span class="pm num"><span class="p">+${p2}</span><span class="m">−${m2}</span></span></li>`;
+    const when = ago(now - T(c.date)) || `${dshort(T(c.date))} ${hm(T(c.date))}`;
+    const hash = repo ? `<a href="${esc(repo)}/commit/${esc(c.hash)}" target="_blank" rel="noopener">${esc(c.hash)}</a>` : esc(c.hash);
+    return `<li><span class="t" title="${esc(dfull(T(c.date)))}">${esc(when)}</span><span class="h">${hash}</span><button class="chipid" data-open="${esc(id)}">${esc(id)}</button><span class="s" title="${esc(c.subject)}">${esc(c.subject)}</span><span class="pm num"><span class="p">+${p2}</span><span class="m">−${m2}</span></span></li>`;
   }).join("") : `<li><span class="s">${L.noCommits}</span></li>`;
 }
 

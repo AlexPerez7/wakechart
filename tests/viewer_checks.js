@@ -68,6 +68,21 @@
     expect(!document.querySelector(".grow-r.item .bar:not(.marker)") || [...document.querySelectorAll(".grow-r.item .bar:not(.marker)")].every(b => b.offsetWidth >= 10),
            "no sliver bars");
     expect(trivialDur({ active: 6e4, segs: [[0, 6e4]] }) && !trivialDur({ active: 36e5, segs: [[0, 36e5]] }), "one-minute durations hidden");
+    const kpis = [...document.querySelectorAll("#kpis .kpi")];
+    expect(kpis.length === 4 && kpis.every(k => k.querySelector(".viz")), "every KPI has a visual");
+    expect(document.querySelectorAll("#heroExtra .phasebar > span").length === R.phases.length, "one segment per phase");
+    expect(document.querySelector("#heroExtra .nextup").textContent.trim().length > 0, "next deliverable or completion shown");
+    const chip = document.querySelector("#activity .chipid[data-open]");
+    expect(chip && byId.has(chip.dataset.open), "activity rows link to a deliverable");
+    expect(document.querySelector("#activity .h a")?.href.includes("/commit/"), "commit hash links to the repository");
+    expect(ago(30 * 1000) === "just now" && ago(20 * 6e4) === "20 min ago" && ago(3 * 36e5) === "3 h ago" && ago(30 * 864e5) === "", "relative time");
+    const saved = items.map(i => i.status);
+    items.forEach(i => { i.status = "done"; });
+    renderHeader();
+    expect(document.querySelector("#kpis .kpi.complete") && document.querySelector("#heroExtra .done-badge"), "completed state");
+    items.forEach((i, n) => { i.status = saved[n]; });
+    renderHeader();
+    expect(!document.querySelector("#heroExtra .done-badge"), "completed state clears");
     document.querySelector("#collapseAll").click();
     expect(!document.querySelector(".dependencies"), "collapsed rows hide arrows");
     document.querySelector("#expandAll").click();
