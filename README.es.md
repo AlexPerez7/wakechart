@@ -22,6 +22,7 @@ wakechart combina los commits, etiquetas y ramas de un repositorio con un roadma
 - **Un roadmap basado en Git.** Organiza los commits en fases y entregables con enlaces al historial.
 - **Una línea de tiempo para lo terminado y lo planificado.** Consulta sesiones reconstruidas, estimaciones, dependencias y progreso.
 - **Distintas vistas del proyecto.** Explora equipos, versiones y notas, filtra entregables y revisa los commits sin clasificar.
+- **Listo para compartir.** El visor sigue el tema claro u oscuro del sistema y permite imprimir un resumen del proyecto.
 - **Un resultado fácil de compartir.** Abre el HTML autónomo o publícalo con la GitHub Action incluida.
 - **Un flujo compatible con agentes.** Usa las instrucciones incluidas con Codex, Claude Code o Gemini CLI, o edita el roadmap a mano.
 - **Español e inglés.** Cambia el idioma desde el visor. Solo necesitas Python 3.9+ y Git para ejecutar la herramienta.

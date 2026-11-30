@@ -57,7 +57,13 @@
     expect(!notes.querySelector("img"), "suggestion rendered as text");
     document.querySelector("#langBtn").click();
     expect(notes.textContent.includes("Sugerencias de planificación"), "Spanish suggestions heading");
+    renderPrintSummary();
+    expect(document.querySelector("#print-summary").textContent.includes("Avance por fase"),
+           "Spanish print summary");
+    expect(document.querySelector("#print-summary").textContent.includes("T002"), "open deliverables in print summary");
     document.querySelector("#langBtn").click();
+    renderPrintSummary();
+    expect(document.querySelector("#print-summary").textContent.includes("Phase progress"), "English print summary");
 
     const setItem = Storage.prototype.setItem;
     Storage.prototype.setItem = function (key, value) {

@@ -22,6 +22,7 @@ wakechart reads your repository’s commits, tags and branches and combines them
 - **A roadmap grounded in Git.** Group commits into phases and deliverables, with links to the underlying history.
 - **A timeline for completed and planned work.** Explore reconstructed commit sessions, estimates, dependencies and progress in an interactive Gantt chart.
 - **A clear view of change.** Browse teams, releases and notes, filter deliverables and inspect unclassified commits.
+- **Ready to share.** The viewer follows your system's light or dark setting and can print a concise project summary.
 - **A portable result.** Share a standalone HTML page or publish it automatically with the included GitHub Action.
 - **An agent-friendly workflow.** Use the included prompts with Codex, Claude Code, Gemini CLI or edit the roadmap yourself.
 - **English and Spanish.** Switch languages in the viewer. Python 3.9+ and Git are the only runtime requirements.

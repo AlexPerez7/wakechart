@@ -3,7 +3,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
-/* wakechart viewer. Layout: left rail (views) + main column; the Gantt is one scroll box with a sticky label column and a sticky time header. Single dark theme by design (mission-control look). */
+/* The Gantt uses a scroll box with sticky labels and time header. */
 :root {
   color-scheme: dark;
   --bg: #07101a;
@@ -27,6 +27,16 @@
   --f-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
   --labw: 300px;
   --rowh: 31px;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+    --bg: #f1f5f8; --panel: #ffffff; --panel-2: #eaf2f7;
+    --row-alt: #f6f9fb; --line: #d6e2e9; --line-2: #b7cbd8;
+    --fg: #172e3e; --muted: #405c6e; --dim: #587487;
+    --accent: #17668f; --accent-ink: #ffffff; --done: #176f9b;
+    --live: #bd3d10; --prov: #536d7e; --plus: #176f47; --minus: #a63535;
+  }
 }
 * { box-sizing: border-box; }
 html, body { height: 100%; }
@@ -240,6 +250,29 @@ table.t td { padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-al
   .disc { grid-template-columns: 100px minmax(0, 1fr) auto; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+@media (prefers-color-scheme: light) {
+  .rail button[aria-current="true"] { background: #dcecf5; }
+  .lab:hover .name { color: var(--accent); }
+  .kind.reconstructed { color: #385e74; }
+  .art span { color: #d9e4ef; }
+  .dependency { stroke: #456b83; }
+  .dependency.critical { stroke: #a54a00; }
+  .bar.critical { outline-color: #a54a00; }
+}
+.print-summary { display: none; }
+@media print {
+  @page { margin: 14mm; }
+  html, body { height: auto; background: white; color: #172e3e; }
+  body { display: block; font: 10pt/1.35 sans-serif; }
+  .rail, #main, #scrim, #toast, #fileIn { display: none !important; }
+  .print-summary { display: block; }
+  .print-summary h1 { margin: 0 0 4mm; font-size: 19pt; }
+  .print-summary h2 { margin: 6mm 0 2mm; font-size: 12pt; }
+  .print-summary p { margin: 1mm 0; }
+  .print-summary table { border-collapse: collapse; width: 100%; }
+  .print-summary th, .print-summary td { text-align: left; border-bottom: 1px solid #b7cbd8; padding: 2mm; overflow-wrap: anywhere; }
+  .print-summary th:last-child, .print-summary td:last-child { text-align: right; }
+}
 </style>
 
 <aside class="rail" aria-label="Views">
@@ -280,6 +313,7 @@ table.t td { padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-al
       <button class="btn icon" id="collapseAll"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 11l4-4 4 4M3 7l4-4 4 4"/></svg></button>
       <div class="seg" id="scales"></div>
       <select class="btn" id="teamSel"></select>
+      <button class="btn" id="printSummary" data-t="printSummary"></button>
       <span class="grow"></span>
       <div class="seg"><button class="btn icon" id="prev">‹</button><button class="btn" id="nowBtn" data-t="now"></button><button class="btn icon" id="next">›</button></div>
     </div>
@@ -291,6 +325,7 @@ table.t td { padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-al
   <div id="view-notes" hidden></div>
 </main>
 
+<section class="print-summary" id="print-summary"></section>
 <div class="scrim" id="scrim" hidden></div>
 <div class="toast" id="toast" hidden></div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
@@ -335,6 +370,7 @@ const I18N = {
     importStorage: "Could not save the project. Check the browser's storage space or permissions.",
     suggestions: "Planning suggestions", suggestionsHelp: "Unchecked items from the repository's TODO.md and ROADMAP.md. Review them before adding deliverables.",
     criticalPath: "Critical path", criticalHelp: "Longest dependency chain by estimated duration. Missing estimates or dependencies exclude the affected work.",
+    printSummary: "Print summary", printPhases: "Phase progress", printUpcoming: "Open deliverables", printMore: n => `and ${n} more`,
     noData: "No data. Build a roadmap with “wakechart all <id>” or import a bundle.", made: "Made with",
     months: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
     days: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
@@ -376,6 +412,7 @@ const I18N = {
     importStorage: "No se pudo guardar el proyecto. Revisa el espacio o los permisos de almacenamiento del navegador.",
     suggestions: "Sugerencias de planificación", suggestionsHelp: "Elementos pendientes de TODO.md y ROADMAP.md del repositorio. Revísalos antes de agregar entregables.",
     criticalPath: "Ruta crítica", criticalHelp: "Cadena de dependencias más larga según las duraciones estimadas. Se excluye el trabajo afectado por estimaciones o dependencias ausentes.",
+    printSummary: "Imprimir resumen", printPhases: "Avance por fase", printUpcoming: "Entregables abiertos", printMore: n => `y ${n} más`,
     noData: "No hay datos. Genera un roadmap con «wakechart all <id>» o importa un bundle.", made: "Hecho con",
     months: ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic"],
     days: ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"],
@@ -839,6 +876,29 @@ function renderAll() {
   $("#projSel").innerHTML = projects().map(p => `<option value="${esc(p.key)}" ${p.key === store.get("current", "embedded") ? "selected" : ""}>${esc(p.name)}</option>`).join("");
   setView(ui.view);
 }
+function renderPrintSummary() {
+  if (!R) return;
+  const limit = (text, max) => {
+    const value = String(text ?? "");
+    return esc(value.length > max ? value.slice(0, max - 1) + "…" : value);
+  };
+  const done = items.filter(i => i.status === "done").length;
+  const phases = R.phases.slice(0, 8).map(p => {
+    const group = items.filter(i => i.phase === p.id);
+    return `<tr><td>${limit(p.name, 65)}</td><td>${group.filter(i => i.status === "done").length}/${group.length}</td></tr>`;
+  }).join("");
+  const open = items.filter(i => i.status !== "done");
+  const upcoming = open.slice(0, 8).map(i =>
+    `<tr><td>${limit(i.id, 20)} · ${limit(i.title, 65)}</td><td>${esc(L.statusShort[i.status] || "")}</td></tr>`).join("");
+  const morePhases = R.phases.length > 8 ? `<p>${L.printMore(R.phases.length - 8)}</p>` : "";
+  const moreItems = open.length > 8 ? `<p>${L.printMore(open.length - 8)}</p>` : "";
+  $("#print-summary").innerHTML = `<h1>${limit(R.project.name, 80)}</h1>
+    <p>${limit(R.project.summary || R.project.subtitle, 180)}</p>
+    <p><b>${esc(L.progress)}</b> · ${done}/${items.length} · ${items.length ? Math.round(done / items.length * 100) : 0}%</p>
+    <h2>${L.printPhases}</h2><table><tbody>${phases}</tbody></table>${morePhases}
+    <h2>${L.printUpcoming}</h2><table><tbody>${upcoming}</tbody></table>${moreItems}`;
+}
+addEventListener("beforeprint", renderPrintSummary);
 function boot(bundle, key) {
   closeModal();
   load(bundle); store.set("current", key);
@@ -866,6 +926,7 @@ document.addEventListener("click", e => {
   }
   switch (t.id) {
     case "mclose": closeModal(); break;
+    case "printSummary": renderPrintSummary(); window.print(); break;
     case "langBtn": { const l = ui.lang === "en" ? "es" : "en"; store.set("lang", l); setLang(l); renderAll(); break; }
     case "expandAll": groups().forEach(gr => ui.open.add(gr.id)); persist(); renderGantt(true); break;
     case "collapseAll": groups().forEach(gr => ui.open.delete(gr.id)); persist(); renderGantt(true); break;
