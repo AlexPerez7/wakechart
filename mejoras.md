@@ -4,6 +4,8 @@ Análisis del código al 2026-11-30 (commit `cfef502`, versión 0.1.1). Ordenado
 
 Cada hallazgo conserva el diagnóstico original y muestra su estado en el [roadmap de wakechart](.wakechart/projects/wakechart/roadmap.json).
 
+Los 24 hallazgos de esta revisión están marcados como resueltos. Las mejoras posteriores y el trabajo pendiente se mantienen en el roadmap. A la fecha de esta actualización, T011 sigue provisional y T007 continúa en curso como mantenimiento del propio roadmap.
+
 ## Bugs (reproducidos)
 
 ### 1. Los commits se ordenan como texto, no por instante real

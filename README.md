@@ -37,6 +37,12 @@ pipx install wakechart
 pip install wakechart
 ```
 
+PyPI currently provides version 0.2.0. The dependency arrows, Markdown checklist suggestions, system light theme and printable summary are available on the GitHub `main` branch and will be included in a later release. To use the current development version:
+
+```sh
+pipx install git+https://github.com/AlexPerez7/wakechart.git
+```
+
 ## Quick start
 
 **A separate workspace for all your projects** (keeps the roadmaps out of the repositories):
@@ -98,6 +104,8 @@ Use `wakechart all --index` to generate an `index.html` that links to each proje
 Use `wakechart build --json` or `wakechart all --json` to get a JSON object on stdout. Each entry under `projects` is keyed by project ID and contains `classified`, `total` and the complete `unclassified` list. Diagnostics go to stderr. With `--strict`, unclassified commits still produce a report and exit code 1.
 
 During extraction, wakechart reads unchecked Markdown checklist items from `TODO.md` and `ROADMAP.md` in the repository root. The Notes view lists them with their file and line as suggestions for review. Checklists in fenced code blocks and checked items are ignored. Run `wakechart all` to refresh them after editing the files. Suggestions do not change `roadmap.json` or its progress.
+
+The viewer's progress percentage is the number of deliverables marked `done` divided by all deliverables, including provisional work. Adding planned work therefore updates the percentage. The language switch translates viewer controls; roadmap text and Git subjects appear in their original language.
 
 ## Files
 

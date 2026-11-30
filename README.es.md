@@ -37,6 +37,12 @@ pipx install wakechart
 pip install wakechart
 ```
 
+PyPI ofrece actualmente la versión 0.2.0. Las flechas de dependencias, sugerencias de listas Markdown, tema claro del sistema y resumen imprimible están disponibles en la rama `main` de GitHub y se incluirán en una próxima versión. Para instalar la versión de desarrollo actual:
+
+```sh
+pipx install git+https://github.com/AlexPerez7/wakechart.git
+```
+
 ## Inicio rápido
 
 Un espacio de trabajo aparte para todos tus proyectos:
@@ -64,6 +70,8 @@ En `project.json`, las reglas de disciplina ignoran mayúsculas y minúsculas. E
 `wakechart all --index` crea una portada con enlaces cuando el espacio de trabajo tiene varios proyectos. Usa `wakechart build --json` para obtener todos los commits sin clasificar en JSON por proyecto. Si el proyecto tiene autores que trabajan en paralelo, agrega `"session_scope": "author"` a `roadmap.json` y ejecuta `wakechart all` para reconstruir las sesiones por autor.
 
 Al extraer, wakechart lee las casillas pendientes de `TODO.md` y `ROADMAP.md` en la raíz del repositorio. La vista Notas las muestra con su archivo y línea como sugerencias para revisar. Se omiten las tareas completadas y las listas dentro de bloques de código. Ejecuta `wakechart all` para actualizarlas después de editar los archivos.
+
+El porcentaje de progreso divide los entregables con estado `done` por el total, incluidos los provisionales. Por eso cambia cuando se agrega trabajo planificado. El selector de idioma traduce los controles del visor. El contenido del roadmap y los mensajes de Git se muestran en su idioma original.
 
 El visor asigna al entregable terminado la primera etiqueta de Git que contiene todos sus commits. Puedes indicar la versión directamente con `target_version`. Si tienes un bundle anterior, vuelve a generarlo con `wakechart all` para incorporar la ascendencia de Git.
 
