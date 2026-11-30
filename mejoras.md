@@ -137,26 +137,26 @@ Con dos personas trabajando en paralelo, la barra de una arranca en el commit de
 
 ### 12. Enlaces profundos y accesibilidad del modal
 
-**Pendiente en T020.**
+**Resuelto en T020 (`faedb77`).** El modal refleja el ID en la URL, mantiene el foco con Tab y Shift+Tab y lo devuelve al cerrar. El visor oculta Equipos si ningún entregable está asignado a un equipo.
 
 El visor lee `#T001` pero no lo escribe al abrir un entregable (no se puede copiar el link). El modal no atrapa el foco ni lo devuelve al cerrar. Sin `teams`, la pestaña Equipos muestra "sin resultados" en vez de ocultarse.
 
 ### 13. Bundles importados en localStorage sin control de cuota
 
-**Pendiente en T020.**
+**Resuelto en T020 (`faedb77`).** Si el navegador rechaza el guardado, el visor muestra un aviso y mantiene el proyecto que estaba abierto. Verificado en Chromium con una cuota agotada simulada.
 
 Si se excede la cuota, `store.set` falla en silencio y aun así se muestra el toast "importado"; al recargar, el bundle desapareció.
 
 ### 23. Las fechas del visor no muestran el año
 
-**Pendiente en T020.**
+**Resuelto en T020 (`faedb77`).** El visor incluye el año cuando difiere del año de «Ahora». Verificado en Chromium y en el modal en español.
 
 `dshort`/`dfull` dan "3 ene, 10:00". En proyectos de más de un año son ambiguas: en el modal (periodo, commits), las tarjetas de versiones, la tabla de sin clasificar, la actividad reciente y el Markdown exportado. Solo la escala de 1 mes muestra el año.
 **Arreglo:** agregar el año cuando no es el año de "Ahora", o siempre en el modal y en el Markdown.
 
 ### 24. La versión de un entregable se deduce por fecha, no por ascendencia
 
-**Pendiente en T020.**
+**Resuelto en T020 (`faedb77`).** El visor usa la primera etiqueta que contiene todos los commits del entregable. La prueba cubre etiquetas en ramas separadas, una versión común y cambios de etiquetas con caché.
 
 El visor asigna a un entregable el primer tag con fecha posterior a su último commit. Si un tag se crea en otra rama, o un tag anotado se crea tarde, la versión queda mal.
 **Arreglo:** calcular en `extract` qué tag contiene cada commit (`git tag --contains` o `git name-rev --tags`), que sigue siendo de solo lectura.

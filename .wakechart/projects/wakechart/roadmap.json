@@ -352,17 +352,16 @@
    "id": "T020",
    "phase": "F5",
    "team": "viewer",
-   "status": "provisional",
+   "status": "done",
    "priority": null,
    "title": "Viewer: links, accessibility, years, versions (items 12, 13, 23, 24)",
-   "scope": "Write #ID on open; focus trap in the modal; hide empty Teams tab; handle localStorage quota; show the year when it differs from now; compute each commit's tag with git tag --contains in extract.",
+   "scope": "Write #ID on open; trap and restore modal focus; hide empty Teams tab; report storage failures; show the year when it differs from Now; find the first tag containing all of a deliverable's commits using Git ancestry.",
    "done_when": "Links are copyable, the modal is keyboard-safe, dates are unambiguous across years, versions follow ancestry.",
-   "verification": "Visual check; tests for tag containment.",
+   "verification": "All 28 tests passed with Chromium enabled. The browser test covers link and focus behavior, empty Teams, dates, and a simulated storage quota error. The Git test covers tags on separate branches, a common release, unreleased commits, and tag deletion with a warm cache. The Spanish modal was visually checked on a pre-2026 roadmap.",
    "source": "mejoras.md",
-   "estimate": {
-    "start": "2026-12-14T10:00:00-03:00",
-    "end": "2026-12-17T20:00:00-03:00"
-   },
+   "commits": [
+    "faedb77"
+   ],
    "depends": [
     "T015"
    ]
