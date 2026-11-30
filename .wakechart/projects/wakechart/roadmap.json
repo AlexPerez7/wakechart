@@ -452,18 +452,18 @@
    "id": "T026",
    "phase": "F6",
    "team": "viewer",
-   "status": "committed",
+   "status": "done",
    "priority": "medium",
    "title": "Navegación: dependencias, atajos y columna de títulos (puntos 27, 36 y 37)",
    "scope": "Resaltar la cadena de dependencias del entregable bajo el cursor o seleccionado, atajos de teclado (/, +, -, T, flechas, E, C) y columna de títulos redimensionable y persistente.",
    "done_when": "Se puede recorrer el Gantt sin ratón y los títulos largos se leen completos.",
    "source": "mejoras.md",
-   "estimate": {
-    "start": "2026-12-02T14:00:00-03:00",
-    "end": "2026-12-02T18:00:00-03:00"
-   },
    "depends": [
     "T022"
+   ],
+   "verification": "Pasaron 34 pruebas con Edge. viewer_checks.js verifica el resaltado y la atenuación de la cadena de dependencias, que un entregable sin vínculos no atenúe nada, los atajos (/, +, -, E, C, ignorados al escribir), el ancho mínimo y persistente de la columna y el cambio de ancho con el teclado. Revisado en una captura en español. El arrastre del borde con el ratón no se probó con eventos reales.",
+   "commits": [
+    "4d0a3a5"
    ]
   },
   {

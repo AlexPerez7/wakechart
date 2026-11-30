@@ -6,7 +6,7 @@ Cada hallazgo conserva el diagnóstico original y muestra su estado en el [roadm
 
 Los 24 hallazgos de esta revisión están marcados como resueltos. Las mejoras posteriores y el trabajo pendiente se mantienen en el roadmap. T011 (importación de issues e hitos de GitHub) y T007 (mantenimiento del propio roadmap) están terminados.
 
-Los puntos 25-41 vienen de una revisión de diseño y UX del visor (2026-11-30, sobre una captura del propio roadmap) y están en la fase F6 (T022-T027); T022 a T025 ya están terminados.
+Los puntos 25-41 vienen de una revisión de diseño y UX del visor (2026-11-30, sobre una captura del propio roadmap) y están en la fase F6 (T022-T027); T022 a T026 ya están terminados.
 
 ## Bugs (reproducidos)
 
@@ -206,7 +206,7 @@ En T008-T010 la flecha cruza «Publicación en GitHub…». El SVG `.dependencie
 
 ### 27. Las dependencias no se pueden seguir
 
-**Pendiente en T026.**
+**Resuelto en T026 (`4d0a3a5`).** Las flechas se atenúan por defecto; al pasar el cursor o enfocar un entregable con vínculos se resalta su cadena anterior y posterior y se atenúa el resto.
 
 Todas las flechas tienen el mismo peso. Con muchos entregables se mezclan.
 **Arreglo:** flechas atenuadas por defecto; al pasar el cursor o seleccionar un entregable se resalta su cadena anterior y posterior y se atenúa el resto.
@@ -269,14 +269,14 @@ Cambian la agrupación (`ui.group`), pero «Entregables» sugiere otra vista.
 
 ### 36. Sin atajos de teclado
 
-**Pendiente en T026.**
+**Resuelto en T026 (`4d0a3a5`).** Atajos `/`, `+`, `-`, `T`, `←`, `→`, `E` y `C`, ignorados al escribir en un campo y listados bajo el Gantt.
 
 Solo Enter y Espacio sobre las filas.
 **Arreglo:** `/` busca, `+`/`-` cambian la escala, `T` va a «Ahora», `←`/`→` desplazan, `E`/`C` expanden y contraen. Ignorarlos mientras se escribe en un campo.
 
 ### 37. Los títulos se cortan aunque sobra espacio
 
-**Pendiente en T026.**
+**Resuelto en T026 (`4d0a3a5`).** La columna de títulos se redimensiona arrastrando su borde o con las flechas del teclado (160 a 600 px) y el ancho se recuerda.
 
 La columna de títulos tiene ancho fijo (`labw()`): «Extracción de Git y generación …» se corta a 1914 px.
 **Arreglo:** columna redimensionable arrastrando su borde, con el ancho guardado como la escala y la vista.
