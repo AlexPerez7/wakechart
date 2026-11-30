@@ -97,6 +97,95 @@ class WakechartTest(unittest.TestCase):
         c = self.extract_demo()["commits"][-1]
         self.assertEqual(list(c["disciplines"]), ["Docs"])
 
+    def test_default_disciplines_cover_case_and_nested_paths(self):
+        wake("-w", str(self.ws), "new", "demo", str(self.repo))
+        ws = cli.Workspace(self.ws)
+        pj, _, _ = ws.files("demo")
+        rules = cli.load_json(pj)["disciplines"]
+        for path, expected in (
+            ("README.MD", "Docs"),
+            ("pkg/tests/x.py", "Tests"),
+            ("pkg/sub/Tests/README.MD", "Tests"),
+            ("tests/x.py", "Tests"),
+            ("pkg/api/Dockerfile", "CI & packaging"),
+            ("pkg/Docs/index.html", "Docs"),
+            ("pkg/logo.PNG", "Assets"),
+            ("pkg/src/x.py", "Code"),
+        ):
+            with self.subTest(path=path):
+                self.assertEqual(cli.classify(path, rules), expected)
+
+    def test_extract_refreshes_legacy_discipline_cache(self):
+        commit(self.repo, "guide.MD", "x\n", "docs: guide", "2026-03-02T10:00:00+00:00")
+        self.extract_demo()
+        ws = cli.Workspace(self.ws)
+        _, gj, _ = ws.files("demo")
+        cached = cli.load_json(gj)
+        cached.pop("cache_version", None)
+        cached["commits"][-1]["disciplines"] = {"Code": [1, 0]}
+        cli.save_json(gj, cached)
+        lines = []
+        fresh = cli.extract(ws, "demo", out=lines.append)
+        self.assertEqual(fresh["commits"][-1]["disciplines"], {"Docs": [1, 0]})
+        cli.extract(ws, "demo", out=lines.append)
+        self.assertIn("0 new", lines[-1])
+
+    def test_merge_policies_on_detached_pr_checkout(self):
+        run_git(self.repo, "checkout", "-q", "-b", "feature")
+        commit(self.repo, "src/pr.py", "x\n", "feat: PR", "2026-01-05T10:00:00+00:00")
+        run_git(self.repo, "checkout", "--detach", "main")
+        run_git(self.repo, "merge", "--no-ff", "-m", "Merge PR #1", "feature",
+                date="2026-01-05T11:00:00+00:00")
+        ws = cli.Workspace(self.ws)
+        self.assertEqual(wake("-w", str(self.ws), "new", "demo", str(self.repo))[0], 0)
+        pj, gj, rj = ws.files("demo")
+        cfg = cli.load_json(pj)
+        rm = cli.load_json(rj)
+        rm["deliverables"][0]["match"] = {"subject": "^docs:"}
+        rm["deliverables"].append({"id": "T002", "phase": "F1", "status": "done",
+                                   "title": "Features", "match": {"subject": "^feat:"}})
+        cli.save_json(rj, rm)
+        cfg.pop("merges", None)
+        cli.save_json(pj, cfg)
+        args = ("-w", str(self.ws), "all", "demo", "--strict")
+        code, out, err = wake(*args)
+        self.assertEqual(code, 0, err)
+        self.assertIn("4/4 commits classified", out)
+        self.assertFalse(any(c["merge"] for c in cli.load_json(gj)["commits"]))
+
+        cfg["merges"] = "follow-parent"
+        cli.save_json(pj, cfg)
+        code, out, err = wake(*args)
+        self.assertEqual(code, 0, err)
+        self.assertIn("5/5 commits classified", out)
+        bundle = self.ws / "dist" / "demo.bundle.json"
+        items = cli.load_json(bundle)["roadmap"]["deliverables"]
+        self.assertEqual([c["subject"] for c in items[0]["_commits"]], ["docs: readme", "Merge PR #1"])
+        merge_hash = items[0]["_commits"][-1]["hash"]
+        rm["deliverables"][1]["commits"] = [merge_hash]
+        cli.save_json(rj, rm)
+        self.assertEqual(wake("-w", str(self.ws), "build", "demo", "--strict")[0], 0)
+        items = cli.load_json(bundle)["roadmap"]["deliverables"]
+        self.assertEqual(items[1]["_commits"][-1]["hash"], merge_hash)
+
+        rm["deliverables"][1].pop("commits")
+        cli.save_json(rj, rm)
+        cfg["merges"] = "classify"
+        cli.save_json(pj, cfg)
+        code, out, err = wake(*args)
+        self.assertEqual(code, 1)
+        self.assertIn("Merge PR #1", out)
+        self.assertIn("unclassified", err)
+        rm["deliverables"][1]["match"]["subject"] = "^feat:|^Merge PR"
+        cli.save_json(rj, rm)
+        self.assertEqual(wake("-w", str(self.ws), "build", "demo", "--strict")[0], 0)
+
+        cfg["merges"] = "invalid"
+        cli.save_json(pj, cfg)
+        code, _, err = wake(*args)
+        self.assertEqual(code, 1)
+        self.assertIn("merges", err)
+
     def test_refs_cannot_be_options(self):
         wake("-w", str(self.ws), "new", "demo", str(self.repo))
         pj = self.ws / "projects" / "demo" / "project.json"

@@ -18,6 +18,7 @@ from pathlib import Path
 from . import __version__
 
 SCHEMA_VERSION = 1
+EXTRACT_CACHE_VERSION = 1
 SEP = "\x1e"  # between commits
 FS = "\x1f"   # between header fields
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
@@ -90,10 +91,25 @@ class Workspace:
 
 # ---------------------------------------------------------------- extract
 
+def match_discipline_path(path: str, pattern: str) -> bool:
+    """Like fnmatch, with a whole **/ segment matching zero or more directories."""
+    recursive = re.search(r"(?:^|(?<=/))\*\*/", pattern)
+    if recursive is None:
+        return fnmatch.fnmatchcase(path, pattern)
+    prefix, rest = pattern[:recursive.start()], pattern[recursive.end():]
+    for end in range(len(path) + 1):
+        if end and path[end - 1] != "/":
+            continue
+        if fnmatch.fnmatchcase(path[:end], prefix + "*") and match_discipline_path(path[end:], rest):
+            return True
+    return False
+
+
 def classify(path: str, rules: list[dict]) -> str:
+    path = path.casefold()
     for rule in rules:
         for pat in rule["paths"]:
-            if fnmatch.fnmatchcase(path, pat):
+            if match_discipline_path(path, pat.casefold()):
                 return rule["name"]
     return "Other"
 
@@ -115,17 +131,21 @@ def extract(ws: Workspace, pid: str, out=print) -> dict:
     if not pj.exists():
         raise WakeError(f"{pj} does not exist (run: wakechart new {pid} <repo>)")
     cfg = load_json(pj)
+    merges = cfg.get("merges", "skip")
+    if merges not in ("skip", "follow-parent", "classify"):
+        raise WakeError("merges in project.json must be skip, follow-parent or classify")
     repo = ws.repo_path(cfg)
     refs = [resolve_ref(repo, r) for r in cfg.get("refs") or ["HEAD"]]
     rules = cfg.get("disciplines", [])
 
     old = load_json(gj) if gj.exists() else {}
-    same_rules = old.get("rules") == rules
-    known = {c["hash"]: c for c in old.get("commits", [])} if same_rules else {}
+    reusable = old.get("cache_version") == EXTRACT_CACHE_VERSION and old.get("rules") == rules
+    known = {c["hash"]: c for c in old.get("commits", [])} if reusable else {}
 
     fmt = FS.join(["%H", "%h", "%aI", "%an", "%s", "%P"])
+    merge_args = ["--no-merges"] if merges == "skip" else []
     log = git(repo, "log", "--no-renames", "--numstat", "--no-color",
-              f"--format={SEP}{fmt}", *refs, "--")
+              f"--format={SEP}{fmt}", *merge_args, *refs, "--")
     commits, added = [], 0
     # git prints newest first; reverse so equal timestamps keep their real order
     for chunk in reversed(log.split(SEP)[1:]):
@@ -145,9 +165,13 @@ def extract(ws: Workspace, pid: str, out=print) -> dict:
             cur[0] += 0 if a == "-" else int(a)
             cur[1] += 0 if d == "-" else int(d)
             files += 1
-        commits.append({"hash": h, "short": short, "date": date, "author": author,
-                        "subject": subject, "merge": len(parents.split()) > 1,
-                        "files": files, "disciplines": disc})
+        parents = parents.split()
+        commit = {"hash": h, "short": short, "date": date, "author": author,
+                  "subject": subject, "merge": len(parents) > 1,
+                  "files": files, "disciplines": disc}
+        if commit["merge"]:
+            commit["first_parent"] = parents[0]
+        commits.append(commit)
         added += 1
     commits.sort(key=lambda c: parse(c["date"]))  # stable: compares the instant, not the text
 
@@ -166,10 +190,12 @@ def extract(ws: Workspace, pid: str, out=print) -> dict:
 
     data = {
         "schema": SCHEMA_VERSION,
+        "cache_version": EXTRACT_CACHE_VERSION,
         "project": pid,
         "extracted_at": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
         "refs": refs,
         "rules": rules,
+        "merges": merges,
         "head": git(repo, "rev-parse", "--short", "HEAD").strip(),
         "dirty_files": len(git(repo, "status", "--porcelain").splitlines()),
         "branches": branches,
@@ -327,6 +353,18 @@ def resolve(roadmap: dict, gitdata: dict, out=print) -> dict:
             if (lo and d < lo) or (hi and d > hi) or (rx and not rx.search(c["subject"])):
                 continue
             owner[c["hash"]] = it["id"]
+
+    if gitdata.get("merges") == "follow-parent":
+        # Walk first parents independently of author-date order. Explicit hashes
+        # and match rules already assigned above take precedence.
+        first_parent = {c["hash"]: c["first_parent"] for c in commits if c.get("first_parent")}
+        for h, parent in first_parent.items():
+            if h in owner:
+                continue
+            while parent in first_parent and parent not in owner:
+                parent = first_parent[parent]
+            if parent in owner:
+                owner[h] = owner[parent]
 
     # Reconstructed interval of each commit: from the previous commit when the gap is short
     # (same work session), otherwise a fixed lead-in. An approximation, not effort.

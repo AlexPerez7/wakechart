@@ -4,16 +4,17 @@
  "refs": [
   "HEAD"
  ],
+ "merges": "skip",
  "disciplines": [
   {
    "name": "Tests",
    "paths": [
-    "test/*",
-    "tests/*",
+    "**/test/*",
+    "**/tests/*",
     "*_test.*",
     "*.test.*",
     "*.spec.*",
-    "spec/*"
+    "**/spec/*"
    ]
   },
   {
@@ -21,14 +22,14 @@
    "paths": [
     ".github/*",
     ".gitlab-ci.yml",
-    "Dockerfile",
-    "package.json",
-    "package-lock.json",
-    "pnpm-lock.yaml",
-    "Cargo.toml",
-    "Cargo.lock",
-    "pyproject.toml",
-    "pubspec.yaml",
+    "**/Dockerfile",
+    "**/package.json",
+    "**/package-lock.json",
+    "**/pnpm-lock.yaml",
+    "**/Cargo.toml",
+    "**/Cargo.lock",
+    "**/pyproject.toml",
+    "**/pubspec.yaml",
     "*.gradle*"
    ]
   },
@@ -38,7 +39,7 @@
     "*.md",
     "*.rst",
     "*.txt",
-    "docs/*"
+    "**/docs/*"
    ]
   },
   {
@@ -50,7 +51,7 @@
     "*.ico",
     "*.gif",
     "*.webp",
-    "assets/*"
+    "**/assets/*"
    ]
   },
   {
