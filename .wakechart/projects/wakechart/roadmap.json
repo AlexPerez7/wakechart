@@ -136,9 +136,10 @@
    "title": "README, AGENTS.md and Claude Code skill",
    "scope": "English and Spanish README, contributor instructions for agents, a skill for Claude Code.",
    "done_when": "A new user goes from install to a page by following the README.",
-   "verification": "Evidence in git.",
+   "verification": "README.md and README.es.md include the visual identity, installation and quick start; docs/logo.svg contains the logo. The SVG and both READMEs were inspected, and the unit suite passed with one optional browser test skipped.",
    "commits": [
-    "22dbcc7"
+    "22dbcc7",
+    "e4878f2"
    ],
    "match": {
     "subject": "^(docs|readme)\\b"
