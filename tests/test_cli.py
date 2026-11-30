@@ -6,11 +6,14 @@ import json
 import os
 import re
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-from wakechart import cli
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))  # run without pip install
+
+from wakechart import cli  # noqa: E402
 
 
 def run_git(repo: Path, *args: str, date: str | None = None) -> None:
@@ -70,6 +73,49 @@ class WakechartTest(unittest.TestCase):
         self.assertEqual([t["name"] for t in bundle["git"]["tags"]], ["v0.1"])
         disc = {k for c in bundle["roadmap"]["deliverables"][0]["_commits"] for k in c["disciplines"]}
         self.assertEqual(disc, {"Code", "Docs"})
+
+    def extract_demo(self):
+        wake("-w", str(self.ws), "new", "demo", str(self.repo))
+        code, _, err = wake("-w", str(self.ws), "extract", "demo")
+        self.assertEqual(code, 0, err)
+        return json.loads((self.ws / "projects" / "demo" / "git.json").read_text(encoding="utf-8"))
+
+    def test_mixed_timezones_sorted_by_instant(self):
+        commit(self.repo, "src/b.py", "b\n", "feat: utc", "2026-02-01T12:30:00+00:00")
+        commit(self.repo, "src/c.py", "c\n", "feat: later", "2026-02-01T10:00:00-03:00")  # 13:00Z
+        subjects = [c["subject"] for c in self.extract_demo()["commits"]][-2:]
+        self.assertEqual(subjects, ["feat: utc", "feat: later"])
+
+    def test_same_timestamp_keeps_commit_order(self):
+        for n in ("x", "y"):
+            commit(self.repo, f"src/{n}.py", n, f"feat: {n}", "2026-03-01T10:00:00+00:00")
+        self.assertEqual([c["subject"] for c in self.extract_demo()["commits"]][-2:],
+                         ["feat: x", "feat: y"])
+
+    def test_non_ascii_path_is_classified(self):
+        commit(self.repo, "docs/año.md", "x\n", "docs: year", "2026-03-02T10:00:00+00:00")
+        c = self.extract_demo()["commits"][-1]
+        self.assertEqual(list(c["disciplines"]), ["Docs"])
+
+    def test_refs_cannot_be_options(self):
+        wake("-w", str(self.ws), "new", "demo", str(self.repo))
+        pj = self.ws / "projects" / "demo" / "project.json"
+        cfg = json.loads(pj.read_text(encoding="utf-8"))
+        cfg["refs"] = ["--output=pwned.txt"]
+        pj.write_text(json.dumps(cfg), encoding="utf-8")
+        code, _, err = wake("-w", str(self.ws), "extract", "demo")
+        self.assertNotEqual(code, 0)
+        self.assertIn("invalid ref", err)
+
+    def test_falls_back_to_origin_ref(self):
+        run_git(self.repo, "update-ref", "refs/remotes/origin/feature", "HEAD")
+        wake("-w", str(self.ws), "new", "demo", str(self.repo))
+        pj = self.ws / "projects" / "demo" / "project.json"
+        cfg = json.loads(pj.read_text(encoding="utf-8"))
+        cfg["refs"] = ["feature"]
+        pj.write_text(json.dumps(cfg), encoding="utf-8")
+        code, _, err = wake("-w", str(self.ws), "extract", "demo")
+        self.assertEqual(code, 0, err)
 
     def test_incremental_and_unclassified(self):
         wake("-w", str(self.ws), "new", "demo", str(self.repo))

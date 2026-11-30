@@ -52,12 +52,14 @@ def asset(*parts: str) -> str:
 
 def git(repo: Path, *args: str) -> str:
     try:
-        r = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True,
+        r = subprocess.run(["git", "-C", str(repo), "-c", "core.quotePath=false", *args],
+                           capture_output=True, text=True,
                            encoding="utf-8", errors="replace")
     except FileNotFoundError:
         raise WakeError("git is not installed or not in PATH")
     if r.returncode != 0:
-        raise WakeError(f"git {' '.join(args)} failed in {repo}: {r.stderr.strip()}")
+        shown = " ".join(a for a in args if SEP not in a and FS not in a)
+        raise WakeError(f"git {shown} failed in {repo}: {r.stderr.strip()}")
     return r.stdout
 
 
@@ -93,13 +95,25 @@ def classify(path: str, rules: list[dict]) -> str:
     return "Other"
 
 
+def resolve_ref(repo: Path, ref: str) -> str:
+    """A ref must not look like an option; in CI checkouts only origin/<ref> may exist."""
+    if not isinstance(ref, str) or not ref or ref.startswith("-"):
+        raise WakeError(f"invalid ref {ref!r} in project.json (refs cannot start with '-')")
+    for cand in (ref, f"origin/{ref}"):
+        r = subprocess.run(["git", "-C", str(repo), "rev-parse", "--verify", "--quiet",
+                            f"{cand}^{{commit}}"], capture_output=True, text=True)
+        if r.returncode == 0:
+            return cand
+    raise WakeError(f"ref {ref!r} not found in {repo} (nor origin/{ref})")
+
+
 def extract(ws: Workspace, pid: str, out=print) -> dict:
     pj, gj, _ = ws.files(pid)
     if not pj.exists():
         raise WakeError(f"{pj} does not exist (run: wakechart new {pid} <repo>)")
     cfg = load_json(pj)
     repo = ws.repo_path(cfg)
-    refs = cfg.get("refs") or ["HEAD"]
+    refs = [resolve_ref(repo, r) for r in cfg.get("refs") or ["HEAD"]]
     rules = cfg.get("disciplines", [])
 
     old = load_json(gj) if gj.exists() else {}
@@ -107,10 +121,11 @@ def extract(ws: Workspace, pid: str, out=print) -> dict:
     known = {c["hash"]: c for c in old.get("commits", [])} if same_rules else {}
 
     fmt = FS.join(["%H", "%h", "%aI", "%an", "%s", "%P"])
-    log = git(repo, "log", *refs, "--no-renames", "--numstat", "--no-color",
-              f"--format={SEP}{fmt}")
+    log = git(repo, "log", "--no-renames", "--numstat", "--no-color",
+              f"--format={SEP}{fmt}", *refs, "--")
     commits, added = [], 0
-    for chunk in log.split(SEP)[1:]:
+    # git prints newest first; reverse so equal timestamps keep their real order
+    for chunk in reversed(log.split(SEP)[1:]):
         head, _, body = chunk.partition("\n")
         h, short, date, author, subject, parents = head.split(FS)
         if h in known:
@@ -131,14 +146,14 @@ def extract(ws: Workspace, pid: str, out=print) -> dict:
                         "subject": subject, "merge": len(parents.split()) > 1,
                         "files": files, "disciplines": disc})
         added += 1
-    commits.sort(key=lambda c: c["date"])
+    commits.sort(key=lambda c: parse(c["date"]))  # stable: compares the instant, not the text
 
     tags = []
     tag_fmt = FS.join(["%(refname:short)", "%(creatordate:iso-strict)", "%(*objectname)", "%(objectname)"])
     for line in git(repo, "tag", f"--format={tag_fmt}").splitlines():
         name, date, peeled, obj = line.split(FS)
         tags.append({"name": name, "date": date, "commit": peeled or obj})
-    tags.sort(key=lambda t: t["date"])
+    tags.sort(key=lambda t: parse(t["date"]))
 
     branches = []
     br_fmt = FS.join(["%(refname:short)", "%(objectname:short)", "%(committerdate:iso-strict)", "%(HEAD)"])
