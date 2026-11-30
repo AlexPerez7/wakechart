@@ -136,10 +136,11 @@
    "title": "README, AGENTS.md y skill de Claude Code",
    "scope": "README en español e inglés, instrucciones para colaboradores y skill de Claude Code.",
    "done_when": "Una persona nueva puede instalar wakechart y generar una página siguiendo el README.",
-   "verification": "README.md y README.es.md incluyen identidad visual, instalación e inicio rápido. docs/logo.svg contiene el logo. Se inspeccionaron el SVG y ambos README, y pasó la suite con una prueba opcional de navegador omitida.",
+   "verification": "README.md y README.es.md incluyen identidad visual, instalación, inicio rápido y disponibilidad de funciones. AGENTS.md y CLAUDE.md documentan el flujo de contribución. docs/logo.svg contiene el logo. La suite pasó con una prueba opcional de navegador omitida.",
    "commits": [
     "22dbcc7",
-    "e4878f2"
+    "e4878f2",
+    "d1b2f18"
    ],
    "match": {
     "subject": "^(docs|readme)\\b"
