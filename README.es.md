@@ -62,6 +62,8 @@ En `project.json`, las reglas de disciplina ignoran mayúsculas y minúsculas. E
 
 `wakechart all --index` crea una portada con enlaces cuando el espacio de trabajo tiene varios proyectos. Usa `wakechart build --json` para obtener todos los commits sin clasificar en JSON por proyecto. Si el proyecto tiene autores que trabajan en paralelo, agrega `"session_scope": "author"` a `roadmap.json` y ejecuta `wakechart all` para reconstruir las sesiones por autor.
 
+Al extraer, wakechart lee las casillas pendientes de `TODO.md` y `ROADMAP.md` en la raíz del repositorio. La vista Notas las muestra con su archivo y línea como sugerencias para revisar. Se omiten las tareas completadas y las listas dentro de bloques de código. Ejecuta `wakechart all` para actualizarlas después de editar los archivos.
+
 El visor asigna al entregable terminado la primera etiqueta de Git que contiene todos sus commits. Puedes indicar la versión directamente con `target_version`. Si tienes un bundle anterior, vuelve a generarlo con `wakechart all` para incorporar la ascendencia de Git.
 
 El Gantt dibuja flechas entre entregables visibles y desplegados. Resalta las cadenas planificadas más largas según sus duraciones estimadas, incluidos los empates. Las dependencias terminadas se consideran satisfechas. Se excluyen las tareas con estimaciones inválidas o ausentes, dependencias ausentes o ciclos, junto con las tareas que dependen de ellas. El cálculo usa duraciones y dependencias, sin reprogramar fechas ni considerar restricciones de recursos.

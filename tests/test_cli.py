@@ -76,6 +76,30 @@ class WakechartTest(unittest.TestCase):
         disc = {k for c in bundle["roadmap"]["deliverables"][0]["_commits"] for k in c["disciplines"]}
         self.assertEqual(disc, {"Code", "Docs"})
 
+    def test_planning_checklists_refresh_without_changing_roadmap(self):
+        (self.repo / "TODO.md").write_text(
+            "# Ideas\n- [ ] Primer paso\n- [x] Terminado\n"
+            "  * [ ] Anidado <script>alert(1)</script>\n"
+            "```md\n- [ ] Ejemplo de código\n```\n",
+            encoding="utf-8",
+        )
+        (self.repo / "ROADMAP.md").write_text("1. [ ] Próximo\n- [X] Listo\n", encoding="utf-8")
+        self.assertEqual(wake("-w", str(self.ws), "new", "demo", str(self.repo))[0], 0)
+        original = self.roadmap_path().read_bytes()
+        code, _, err = wake("-w", str(self.ws), "all", "demo", "--strict")
+        self.assertEqual(code, 0, err)
+        bundle = cli.load_json(self.ws / "dist" / "demo.bundle.json")
+        self.assertEqual([(s["source"], s["line"]) for s in bundle["suggestions"]],
+                         [("TODO.md", 2), ("TODO.md", 4), ("ROADMAP.md", 1)])
+        self.assertEqual(self.roadmap_path().read_bytes(), original)
+        html = (self.ws / "dist" / "demo.html").read_text(encoding="utf-8")
+        self.assertNotIn("<script>alert(1)</script>", html)
+        (self.repo / "TODO.md").write_text("- [x] Primer paso\n", encoding="utf-8")
+        self.assertEqual(wake("-w", str(self.ws), "all", "demo", "--strict")[0], 0)
+        bundle = cli.load_json(self.ws / "dist" / "demo.bundle.json")
+        self.assertEqual([s["text"] for s in bundle["suggestions"]], ["Próximo"])
+        self.assertEqual(self.roadmap_path().read_bytes(), original)
+
     def extract_demo(self):
         wake("-w", str(self.ws), "new", "demo", str(self.repo))
         code, _, err = wake("-w", str(self.ws), "extract", "demo")
@@ -505,6 +529,10 @@ class WakechartTest(unittest.TestCase):
     def test_viewer_navigation_storage_and_dates(self):
         self.extract_demo()
         ws = cli.Workspace(self.ws)
+        _, gj, _ = ws.files("demo")
+        data = cli.load_json(gj)
+        data["suggestions"] = [{"source": "TODO.md", "line": 2, "text": "<img src=x onerror=alert(1)>"}]
+        cli.save_json(gj, data)
         roadmap = cli.load_json(self.roadmap_path())
         roadmap["project"]["now"] = "2027-06-01T10:00:00Z"
         roadmap["project"]["repo_url"] = "https://example.invalid/demo"

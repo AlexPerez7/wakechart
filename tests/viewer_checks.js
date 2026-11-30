@@ -50,6 +50,14 @@
     expect(document.activeElement === first, "Tab wraps to first control");
     first.click();
     expect(document.activeElement === opener && !document.querySelector("#main").inert, "focus restored");
+    document.querySelector('button[data-view="notes"]').click();
+    const notes = document.querySelector("#view-notes");
+    expect(notes.textContent.includes("TODO.md:2") && notes.textContent.includes("<img src=x onerror=alert(1)>"),
+           "suggestion and source shown");
+    expect(!notes.querySelector("img"), "suggestion rendered as text");
+    document.querySelector("#langBtn").click();
+    expect(notes.textContent.includes("Sugerencias de planificación"), "Spanish suggestions heading");
+    document.querySelector("#langBtn").click();
 
     const setItem = Storage.prototype.setItem;
     Storage.prototype.setItem = function (key, value) {

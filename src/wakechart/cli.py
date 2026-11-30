@@ -155,6 +155,35 @@ def tag_reachability(repo: Path, tags: list[dict], commit_tips: set[str], select
     return contained
 
 
+def checklist_suggestions(repo: Path) -> list[dict]:
+    """Read unchecked Markdown tasks in the root planning files."""
+    suggestions = []
+    for name in ("TODO.md", "ROADMAP.md"):
+        path = repo / name
+        if not path.is_file():
+            continue
+        try:
+            with path.open(encoding="utf-8-sig") as source:
+                fence = None
+                for line_number, line in enumerate(source, 1):
+                    marker = re.match(r"^ {0,3}(\x60{3,}|~{3,})", line)
+                    if marker:
+                        token = marker.group(1)
+                        if fence is None:
+                            fence = token
+                        elif token[0] == fence[0] and len(token) >= len(fence):
+                            fence = None
+                        continue
+                    if fence is not None:
+                        continue
+                    task = re.match(r"^\s*(?:[-+*]|\d+[.)])\s+\[ \]\s+(.+?)\s*$", line)
+                    if task:
+                        suggestions.append({"source": name, "line": line_number, "text": task.group(1)})
+        except (OSError, UnicodeError) as error:
+            raise WakeError(f"cannot read {path}: {error}")
+    return suggestions
+
+
 def extract(ws: Workspace, pid: str, out=print) -> dict:
     pj, gj, _ = ws.files(pid)
     if not pj.exists():
@@ -251,6 +280,7 @@ def extract(ws: Workspace, pid: str, out=print) -> dict:
         "dirty_files": len(git(repo, "status", "--porcelain").splitlines()),
         "branches": branches,
         "tags": tags,
+        "suggestions": checklist_suggestions(repo),
         "tag_reachability": tag_reachability(repo, tags, commit_tips, {c["hash"] for c in commits}),
         "commits": commits,
     }
@@ -495,6 +525,7 @@ def build(ws: Workspace, pid: str, out_dir: Path | None = None, index: bool = Fa
         "roadmap": roadmap,
         "git": {k: gitdata.get(k) for k in ("extracted_at", "head", "dirty_files", "branches", "tags", "refs")},
         "stats": stats,
+        "suggestions": gitdata.get("suggestions", []),
         "built_at": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
     }
     payload = json.dumps(bundle, ensure_ascii=False).replace("<", "\\u003c")

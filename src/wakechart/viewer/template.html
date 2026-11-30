@@ -333,6 +333,7 @@ const I18N = {
     date: "Date", subject: "Subject", copied: w => `${w} copied`, copyFail: "Could not copy", imported: n => `Bundle imported: ${n}`,
     importFail: m => `Could not import: ${m}`, notBundle: "not a wakechart bundle", embedded: "embedded", importedTag: "imported",
     importStorage: "Could not save the project. Check the browser's storage space or permissions.",
+    suggestions: "Planning suggestions", suggestionsHelp: "Unchecked items from the repository's TODO.md and ROADMAP.md. Review them before adding deliverables.",
     criticalPath: "Critical path", criticalHelp: "Longest dependency chain by estimated duration. Missing estimates or dependencies exclude the affected work.",
     noData: "No data. Build a roadmap with “wakechart all <id>” or import a bundle.", made: "Made with",
     months: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
@@ -373,6 +374,7 @@ const I18N = {
     date: "Fecha", subject: "Asunto", copied: w => `${w} copiado`, copyFail: "No se pudo copiar", imported: n => `Bundle importado: ${n}`,
     importFail: m => `No se pudo importar: ${m}`, notBundle: "no es un bundle de wakechart", embedded: "incrustado", importedTag: "importado",
     importStorage: "No se pudo guardar el proyecto. Revisa el espacio o los permisos de almacenamiento del navegador.",
+    suggestions: "Sugerencias de planificación", suggestionsHelp: "Elementos pendientes de TODO.md y ROADMAP.md del repositorio. Revísalos antes de agregar entregables.",
     criticalPath: "Ruta crítica", criticalHelp: "Cadena de dependencias más larga según las duraciones estimadas. Se excluye el trabajo afectado por estimaciones o dependencias ausentes.",
     noData: "No hay datos. Genera un roadmap con «wakechart all <id>» o importa un bundle.", made: "Hecho con",
     months: ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic"],
@@ -770,6 +772,7 @@ function renderVersions() {
 /* ---------- notes ---------- */
 function renderNotes() {
   const g = B.git || {}, un = B.stats?.unclassified || [];
+  const suggestions = Array.isArray(B.suggestions) ? B.suggestions : [];
   const recon = R.session_scope === "author" ? L.dReconAuthor : L.dRecon;
   const notes = (R.notes || []).map(n => `<article class="card"><h3 class="small">${esc(n.title)}<small>${esc(n.date || "")}</small></h3><div class="prose"><p>${esc(n.body)}</p></div></article>`).join("");
   $("#view-notes").innerHTML = `<h2 class="h-label">${L.notes}</h2><div class="cards">${notes}
@@ -791,6 +794,9 @@ function renderNotes() {
       <label class="meta" style="align-items:center"><input type="checkbox" id="realNow" ${store.get("useRealNow", false) ? "checked" : ""}> ${L.realNow}</label>
       <p class="meta">${L.made} <a href="https://github.com/AlexPerez7/wakechart" target="_blank" rel="noopener">wakechart</a>${B.wakechart ? " " + esc(B.wakechart) : ""}</p></article>
     </div>
+    ${suggestions.length ? `<h2 class="h-label" style="margin-top:18px">${L.suggestions} · ${suggestions.length}</h2>
+    <p class="meta">${L.suggestionsHelp}</p><div class="tw panel"><table class="t"><tbody>${suggestions.map(s =>
+      `<tr><td class="mono">${esc(s.source)}:${esc(s.line)}</td><td>${esc(s.text)}</td></tr>`).join("")}</tbody></table></div>` : ""}
     <h2 class="h-label" style="margin-top:18px">${L.unclassified} · ${un.length}</h2>
     ${un.length ? `<div class="tw panel"><table class="t"><thead><tr><th>Commit</th><th>${L.date}</th><th>${L.subject}</th></tr></thead><tbody>${un.map(u => `<tr><td class="mono">${esc(u.hash)}</td><td class="num">${dfull(T(u.date))}</td><td>${esc(u.subject)}</td></tr>`).join("")}</tbody></table></div>` : `<p class="meta">${L.allClassified}</p>`}`;
 }

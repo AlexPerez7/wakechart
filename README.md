@@ -96,6 +96,8 @@ Use `wakechart all --index` to generate an `index.html` that links to each proje
 
 Use `wakechart build --json` or `wakechart all --json` to get a JSON object on stdout. Each entry under `projects` is keyed by project ID and contains `classified`, `total` and the complete `unclassified` list. Diagnostics go to stderr. With `--strict`, unclassified commits still produce a report and exit code 1.
 
+During extraction, wakechart reads unchecked Markdown checklist items from `TODO.md` and `ROADMAP.md` in the repository root. The Notes view lists them with their file and line as suggestions for review. Checklists in fenced code blocks and checked items are ignored. Run `wakechart all` to refresh them after editing the files. Suggestions do not change `roadmap.json` or its progress.
+
 ## Files
 
 ```

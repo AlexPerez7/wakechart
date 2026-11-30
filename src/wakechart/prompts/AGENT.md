@@ -31,6 +31,7 @@ wakechart all <id>
 2. Add each one to an existing deliverable (`commits`) or create a new deliverable.
 3. If a `committed` or `provisional` deliverable now has commits, move it to `in_progress` or `done` and remove its `estimate`.
 4. Re-read the repository's planning documents (ROADMAP, TODO, CHANGELOG, open issues if available) and add, close or re-estimate planned deliverables. Put the document in `source`.
+   The Notes view also lists unchecked root `TODO.md` and `ROADMAP.md` items as suggestions. Review them before adding deliverables.
 5. Set `project.now` to the current date and time (or leave it empty to use the build time). Add a note when a decision was made.
 6. Run `wakechart build <id>` again until there are no unclassified commits and no errors (`--strict` fails on unclassified commits).
 
