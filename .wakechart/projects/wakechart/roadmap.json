@@ -49,6 +49,11 @@
    "id": "F4",
    "name": "Viewer polish",
    "goal": "Faster to read and to share."
+  },
+  {
+   "id": "F5",
+   "name": "Hardening",
+   "goal": "Fix the reproduced bugs and make extraction, validation and the viewer reliable on real-world repositories (source: mejoras.md)."
   }
  ],
  "deliverables": [
@@ -259,6 +264,128 @@
     "start": "2026-12-22T10:00:00-03:00",
     "end": "2026-12-30T20:00:00-03:00"
    }
+  },
+  {
+   "id": "T015",
+   "phase": "F5",
+   "team": "core",
+   "status": "done",
+   "priority": "high",
+   "title": "Extraction correctness (items 1, 17, 18, 19, 21)",
+   "scope": "Sort commits and tags by real instant, not ISO text; stable order for equal timestamps; core.quotePath=false or -z for non-ASCII paths; fall back to origin/<ref> in CI; reject refs starting with '-' and pass '--'.",
+   "done_when": "Mixed-timezone, same-second and non-ASCII-path commits are ordered and classified correctly; the dogfood passes on a PR checkout.",
+   "verification": "tests/test_cli.py: test_mixed_timezones_sorted_by_instant, test_same_timestamp_keeps_commit_order, test_non_ascii_path_is_classified, test_refs_cannot_be_options, test_falls_back_to_origin_ref.",
+   "source": "mejoras.md",
+   "commits": [
+    "c879beb"
+   ]
+  },
+  {
+   "id": "T016",
+   "phase": "F5",
+   "team": "core",
+   "status": "committed",
+   "priority": "high",
+   "title": "Clear errors and full validation (items 2, 3, 4, 5, 6)",
+   "scope": "Malformed roadmap.json reports file/line/column; validate collects every error (ID pattern, duplicate phases, dates, estimate order, depends cycles); escape IDs in the viewer, allow only http(s) repo_url, escape '<' in embedded JSON; warn on ambiguous hash prefixes.",
+   "done_when": "No traceback from user input; one run lists all schema problems; imported bundles cannot inject HTML.",
+   "verification": "Tests with broken files; bundle with hostile IDs.",
+   "source": "mejoras.md",
+   "estimate": {
+    "start": "2026-12-02T10:00:00-03:00",
+    "end": "2026-12-04T20:00:00-03:00"
+   },
+   "depends": [
+    "T015"
+   ]
+  },
+  {
+   "id": "T017",
+   "phase": "F5",
+   "team": "core",
+   "status": "committed",
+   "priority": null,
+   "title": "Discipline rules and merge commits (items 20, 22)",
+   "scope": "Case-insensitive extensions and **/ patterns in the template; project option for merges (skip, follow-parent, classify).",
+   "done_when": "README.MD and pkg/tests/x.py classify correctly; PR merges never show as unclassified.",
+   "verification": "Unit tests.",
+   "source": "mejoras.md",
+   "estimate": {
+    "start": "2026-12-04T10:00:00-03:00",
+    "end": "2026-12-05T20:00:00-03:00"
+   },
+   "depends": [
+    "T015"
+   ]
+  },
+  {
+   "id": "T018",
+   "phase": "F5",
+   "team": "core",
+   "status": "provisional",
+   "priority": null,
+   "title": "Truly incremental extraction (items 7, 8)",
+   "scope": "List hashes first and ask numstat only for new commits; parse dates once in resolve.",
+   "done_when": "A second extract on a large repository is much faster than the first.",
+   "verification": "Timing on a repository with thousands of commits.",
+   "source": "mejoras.md",
+   "estimate": {
+    "start": "2026-12-07T10:00:00-03:00",
+    "end": "2026-12-08T20:00:00-03:00"
+   },
+   "depends": [
+    "T015"
+   ]
+  },
+  {
+   "id": "T019",
+   "phase": "F5",
+   "team": "core",
+   "status": "provisional",
+   "priority": null,
+   "title": "Workspace index, machine-readable output, per-author sessions (items 9, 10, 11)",
+   "scope": "index.html listing all projects; build --json / unclassified command; session_scope: author.",
+   "done_when": "Pages root works with several projects; an agent can read unclassified commits as JSON.",
+   "verification": "Tests plus a Pages build of a two-project workspace.",
+   "source": "mejoras.md",
+   "estimate": {
+    "start": "2026-12-09T10:00:00-03:00",
+    "end": "2026-12-11T20:00:00-03:00"
+   }
+  },
+  {
+   "id": "T020",
+   "phase": "F5",
+   "team": "viewer",
+   "status": "provisional",
+   "priority": null,
+   "title": "Viewer: links, accessibility, years, versions (items 12, 13, 23, 24)",
+   "scope": "Write #ID on open; focus trap in the modal; hide empty Teams tab; handle localStorage quota; show the year when it differs from now; compute each commit's tag with git tag --contains in extract.",
+   "done_when": "Links are copyable, the modal is keyboard-safe, dates are unambiguous across years, versions follow ancestry.",
+   "verification": "Visual check; tests for tag containment.",
+   "source": "mejoras.md",
+   "estimate": {
+    "start": "2026-12-14T10:00:00-03:00",
+    "end": "2026-12-17T20:00:00-03:00"
+   },
+   "depends": [
+    "T015"
+   ]
+  },
+  {
+   "id": "T021",
+   "phase": "F5",
+   "team": "ship",
+   "status": "in_progress",
+   "priority": null,
+   "title": "Tests that run from a clean checkout (items 14, 15)",
+   "scope": "tests/ adds src to the path (or AGENTS.md documents pip install -e .); cover mixed timezones, match from/to, explicit hash over rule, bad JSON, multi-project build, ambiguous prefixes.",
+   "done_when": "python -m unittest discover -s tests passes without installing the package.",
+   "verification": "Done: tests run without pip install. Pending: tests for match from/to, explicit hash over rule, bad JSON, multi-project build, ambiguous prefixes.",
+   "source": "mejoras.md",
+   "commits": [
+    "c879beb"
+   ]
   }
  ],
  "notes": [
@@ -266,6 +393,11 @@
    "date": "2026-11-29",
    "title": "Origin",
    "body": "Built after a local prototype (ai-planner) used on a game-port repository with 184 commits. That prototype's history is not part of this repository."
+  },
+  {
+   "date": "2026-11-30",
+   "title": "Code review in mejoras.md",
+   "body": "24 findings from a code analysis of 0.1.1 (items 1-24), grouped into F5 Hardening (T015-T021). Item 16 (PyPI) is T010."
   }
  ]
 }
