@@ -1,25 +1,39 @@
-# wakechart
+<p align="center">
+  <img src="https://raw.githubusercontent.com/AlexPerez7/wakechart/main/docs/logo.svg" alt="wakechart" width="440">
+</p>
 
-**Phase roadmaps reconstructed from git history, with an interactive Gantt chart that your AI agent keeps up to date.**
+<h1 align="center">Roadmaps built from your Git history</h1>
 
-[Español](README.es.md) · [Live demo](https://alexperez7.github.io/wakechart/) (wakechart's own roadmap)
+<p align="center">Turn commits into a clear, interactive timeline of what shipped and what comes next.</p>
 
-wakechart reads a repository's commits, tags and branches, and an AI agent (Claude Code, Codex, Gemini CLI, or you by hand) groups them into phases and deliverables in one JSON file. wakechart then builds a single self-contained HTML page:
+<p align="center">
+  <a href="https://pypi.org/project/wakechart/">PyPI</a> ·
+  <a href="https://alexperez7.github.io/wakechart/">Live demo</a> ·
+  <a href="README.es.md">Español</a> ·
+  <a href="#quick-start">Quick start</a>
+</p>
 
-- **Gantt chart** with 6 h / 1 day / 3 days / 1 week / 1 month scales, collapsible phases, a *Now* marker, search and filters.
-- **Deliverables with IDs** (`T001`…) and a detail view: scope, acceptance criteria, verification, dependencies, dates, commits, and lines changed per discipline.
-- **Teams, Versions (git tags) and Notes** views. English and Spanish interface.
-- **Honest dates.** Every date says where it comes from: a *real* commit timestamp, an interval *reconstructed* from commit sessions (not effort), an *AI estimate* for planned work, or *unknown*.
-- **Incremental.** New commits that match no deliverable are listed as *unclassified* for the agent to sort out.
-- **No dependencies.** Python 3.9+ standard library and `git`. The target repository is only read.
+wakechart reads your repository’s commits, tags and branches and combines them with a roadmap you maintain in JSON. It produces an interactive Gantt chart in a single HTML file that you can open locally or publish on GitHub Pages.
 
-![wakechart viewer showing the weekly Gantt, phase progress and recent commits](docs/screenshots/gantt.png)
+![wakechart viewer showing the weekly Gantt, phase progress and recent commits](https://raw.githubusercontent.com/AlexPerez7/wakechart/main/docs/screenshots/gantt.png)
+
+## What you get
+
+- **A roadmap grounded in Git.** Group commits into phases and deliverables, with links to the underlying history.
+- **A timeline for completed and planned work.** Explore reconstructed commit sessions, estimates, dependencies and progress in an interactive Gantt chart.
+- **A clear view of change.** Browse teams, releases and notes, filter deliverables and inspect unclassified commits.
+- **A portable result.** Share a standalone HTML page or publish it automatically with the included GitHub Action.
+- **An agent-friendly workflow.** Use the included prompts with Codex, Claude Code, Gemini CLI or edit the roadmap yourself.
+- **English and Spanish.** Switch languages in the viewer. Python 3.9+ and Git are the only runtime requirements.
 
 ## Install
 
+Requires **Python 3.9 or later** and **Git**. Install with [pipx](https://pipx.pypa.io/) or pip.
+
 ```sh
 pipx install wakechart
-# or: pip install wakechart
+# or
+pip install wakechart
 ```
 
 ## Quick start
@@ -62,7 +76,7 @@ wakechart -w ../spoon-knife-roadmap all --strict
 
 Open `../spoon-knife-roadmap/dist/spoon-knife.html#T002` in a browser to see the stylesheet deliverable.
 
-![Spoon-Knife deliverable detail showing its dependency, linked commit and changes by discipline](docs/screenshots/deliverable.png)
+![Spoon-Knife deliverable detail showing its dependency, linked commit and changes by discipline](https://raw.githubusercontent.com/AlexPerez7/wakechart/main/docs/screenshots/deliverable.png)
 
 ## Commands
 
