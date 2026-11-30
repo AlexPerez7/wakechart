@@ -3,10 +3,10 @@
  "project": {
   "id": "wakechart",
   "name": "wakechart",
-  "subtitle": "Phase roadmaps from git history",
-  "summary": "wakechart's own roadmap, built with wakechart. It started as a prototype for a game-port project and became a reusable tool: a CLI that reads git, a Gantt viewer and instructions any AI agent can follow.",
+  "subtitle": "Roadmaps por fases desde el historial de Git",
+  "summary": "El roadmap de wakechart, construido con wakechart. Comenzó como un prototipo para portar un juego y evolucionó a una herramienta reutilizable que lee Git, muestra un Gantt e incluye instrucciones para agentes de IA.",
   "repo_url": "https://github.com/AlexPerez7/wakechart",
-  "lang": "en",
+  "lang": "es",
   "now": ""
  },
  "session_gap_minutes": 90,
@@ -14,46 +14,46 @@
  "teams": [
   {
    "id": "core",
-   "name": "CLI & data"
+   "name": "CLI y datos"
   },
   {
    "id": "viewer",
-   "name": "Viewer"
+   "name": "Visor"
   },
   {
    "id": "agents",
-   "name": "AI agents"
+   "name": "Agentes de IA"
   },
   {
    "id": "ship",
-   "name": "Release & docs"
+   "name": "Publicación y documentación"
   }
  ],
  "phases": [
   {
    "id": "F1",
-   "name": "Foundations",
-   "goal": "Read git without touching the repository and turn a roadmap JSON into one self-contained page."
+   "name": "Fundamentos",
+   "goal": "Leer Git sin modificar el repositorio y convertir un roadmap JSON en una página autónoma."
   },
   {
    "id": "F2",
-   "name": "Open source release",
-   "goal": "Anyone can install it, run it in CI and publish their roadmap."
+   "name": "Publicación de código abierto",
+   "goal": "Permitir que cualquier persona instale la herramienta, la ejecute en CI y publique su roadmap."
   },
   {
    "id": "F3",
-   "name": "More sources",
-   "goal": "Planned work comes from where teams already write it: issues, milestones, TODO files."
+   "name": "Más fuentes",
+   "goal": "Incorporar trabajo planificado desde issues, hitos y archivos TODO."
   },
   {
    "id": "F4",
-   "name": "Viewer polish",
-   "goal": "Faster to read and to share."
+   "name": "Mejoras del visor",
+   "goal": "Facilitar la lectura y la distribución del roadmap."
   },
   {
    "id": "F5",
-   "name": "Hardening",
-   "goal": "Fix the reproduced bugs and make extraction, validation and the viewer reliable on real-world repositories (source: mejoras.md)."
+   "name": "Fortalecimiento",
+   "goal": "Corregir los errores reproducidos y mejorar la extracción, la validación y el visor en repositorios reales (fuente: mejoras.md)."
   }
  ],
  "deliverables": [
@@ -62,9 +62,9 @@
    "phase": "F1",
    "team": "core",
    "status": "done",
-   "title": "Git extraction and page build",
-   "scope": "extract (commits, numstat per discipline, tags, branches; incremental), build (commit assignment by hash or rule, reconstructed intervals), new.",
-   "done_when": "wakechart all produces a page from any repository.",
+   "title": "Extracción de Git y generación de la página",
+   "scope": "Comandos extract, build y new. Extrae commits, estadísticas por disciplina, etiquetas y ramas de forma incremental. Asigna commits por hash o regla y reconstruye intervalos.",
+   "done_when": "wakechart all genera una página desde un repositorio.",
    "verification": "tests/test_cli.py: test_new_extract_build, test_reconstructed_dates.",
    "commits": [
     "57446bc"
@@ -75,10 +75,10 @@
    "phase": "F1",
    "team": "viewer",
    "status": "done",
-   "title": "Gantt viewer (EN/ES)",
-   "scope": "Five time scales, collapsible phases, teams tab, versions and notes views, detail modal, search, status filters, bundle import, deep links (#T001).",
-   "done_when": "The page works offline at desktop and phone widths.",
-   "verification": "CI parses the viewer script; checked visually on the pilot project.",
+   "title": "Visor Gantt (EN/ES)",
+   "scope": "Cinco escalas de tiempo, fases desplegables, equipos, versiones, notas, detalle, búsqueda, filtros, importación de bundles y enlaces directos.",
+   "done_when": "La página funciona sin conexión en escritorio y móvil.",
+   "verification": "CI comprueba la sintaxis del visor. Se revisó visualmente en el proyecto piloto.",
    "depends": [
     "T001"
    ],
@@ -91,10 +91,10 @@
    "phase": "F1",
    "team": "agents",
    "status": "done",
-   "title": "Schema v1 and agent instructions",
-   "scope": "roadmap.schema.json, project templates, `wakechart prompt agent|new`.",
-   "done_when": "An agent can write a first roadmap from the prompt alone.",
-   "verification": "Pilot: a 184-commit game-port repository fully classified.",
+   "title": "Esquema v1 e instrucciones para agentes",
+   "scope": "Esquema roadmap.schema.json, plantillas de proyecto y comando wakechart prompt agent|new.",
+   "done_when": "Un agente puede escribir un primer roadmap a partir de las instrucciones.",
+   "verification": "Proyecto piloto con 184 commits clasificados.",
    "commits": [
     "05ac7d1"
    ]
@@ -104,10 +104,10 @@
    "phase": "F2",
    "team": "ship",
    "status": "done",
-   "title": "Tests and CI",
-   "scope": "Unit tests on a throwaway git repository; Linux, Windows and macOS with Python 3.9 and 3.13.",
-   "done_when": "CI green on every push.",
-   "verification": "Local run: 8 tests OK. CI: pending first push.",
+   "title": "Pruebas e integración continua",
+   "scope": "Pruebas unitarias sobre un repositorio temporal en Linux, Windows y macOS con Python 3.9 y 3.13.",
+   "done_when": "La integración continua finaliza correctamente en cada push.",
+   "verification": "Ejecución local original: 8 pruebas aprobadas. La primera ejecución de CI estaba pendiente en ese momento.",
    "commits": [
     "27613dd"
    ]
@@ -117,10 +117,10 @@
    "phase": "F2",
    "team": "ship",
    "status": "done",
-   "title": "GitHub Action and demo on Pages",
-   "scope": "Composite action (workspace, project, out, strict), init command, Pages workflow publishing this roadmap.",
-   "done_when": "A repository gets its roadmap on GitHub Pages with one workflow.",
-   "verification": "Pending first run on GitHub.",
+   "title": "GitHub Action y demo en Pages",
+   "scope": "Acción compuesta, comando init y flujo de Pages para publicar este roadmap.",
+   "done_when": "Un repositorio puede publicar su roadmap en GitHub Pages con un flujo.",
+   "verification": "La primera ejecución en GitHub estaba pendiente al registrar el entregable.",
    "depends": [
     "T001"
    ],
@@ -133,10 +133,10 @@
    "phase": "F2",
    "team": "ship",
    "status": "done",
-   "title": "README, AGENTS.md and Claude Code skill",
-   "scope": "English and Spanish README, contributor instructions for agents, a skill for Claude Code.",
-   "done_when": "A new user goes from install to a page by following the README.",
-   "verification": "README.md and README.es.md include the visual identity, installation and quick start; docs/logo.svg contains the logo. The SVG and both READMEs were inspected, and the unit suite passed with one optional browser test skipped.",
+   "title": "README, AGENTS.md y skill de Claude Code",
+   "scope": "README en español e inglés, instrucciones para colaboradores y skill de Claude Code.",
+   "done_when": "Una persona nueva puede instalar wakechart y generar una página siguiendo el README.",
+   "verification": "README.md y README.es.md incluyen identidad visual, instalación e inicio rápido. docs/logo.svg contiene el logo. Se inspeccionaron el SVG y ambos README, y pasó la suite con una prueba opcional de navegador omitida.",
    "commits": [
     "22dbcc7",
     "e4878f2"
@@ -150,9 +150,9 @@
    "phase": "F2",
    "team": "agents",
    "status": "in_progress",
-   "title": "Dogfooding: wakechart's own roadmap",
-   "scope": ".wakechart/ in this repository, kept up to date after each change.",
-   "done_when": "Every commit of this repository is classified.",
+   "title": "Uso interno: roadmap de wakechart",
+   "scope": "Mantener actualizado .wakechart/ en este repositorio después de cada cambio.",
+   "done_when": "Todos los commits del repositorio están clasificados.",
    "verification": "wakechart -w .wakechart build --strict.",
    "match": {
     "subject": "roadmap|dogfood|\\.wakechart"
@@ -164,10 +164,10 @@
    "team": "ship",
    "status": "done",
    "priority": "high",
-   "title": "Publish on GitHub and first tag",
-   "scope": "Public repository, Pages enabled, v0.1.0 tag so the action can be pinned (@v0).",
-   "done_when": "The live demo URL in the README works.",
-   "verification": "Repository public; Pages deploy green; tag v0.1.0.",
+   "title": "Publicación en GitHub y primera etiqueta",
+   "scope": "Repositorio público, Pages habilitado y etiqueta v0.1.0.",
+   "done_when": "Funciona la URL de la demo indicada en el README.",
+   "verification": "Repositorio público, despliegue de Pages correcto y etiqueta v0.1.0.",
    "depends": [
     "T004",
     "T005"
@@ -181,10 +181,10 @@
    "phase": "F2",
    "team": "ship",
    "status": "done",
-   "title": "Screenshots and a sample project",
-   "scope": "README screenshots and an example roadmap of a public repository.",
-   "done_when": "The README shows what the page looks like.",
-   "verification": "Both READMEs embed the screenshots in docs/screenshots/. The documented commands classified 3/3 Spoon-Knife commits with --strict from a fresh clone using an installed CLI, and Chromium opened the T002 detail. All 18 unit tests passed.",
+   "title": "Capturas de pantalla y proyecto de ejemplo",
+   "scope": "Capturas para el README y ejemplo de roadmap de un repositorio público.",
+   "done_when": "El README muestra cómo se ve la página.",
+   "verification": "Ambos README incluyen capturas en docs/screenshots/. Los comandos clasificaron 3 de 3 commits de Spoon-Knife con --strict desde un clon nuevo. Chromium abrió T002. Pasaron 18 pruebas unitarias.",
    "depends": [
     "T008"
    ],
@@ -197,10 +197,10 @@
    "phase": "F2",
    "team": "ship",
    "status": "done",
-   "title": "Release on PyPI",
-   "scope": "pipx install wakechart, trusted publishing from a workflow.",
-   "done_when": "pipx install wakechart works.",
-   "verification": "PyPI wakechart 0.2.0 published by GitHub Actions run 46432959389. pipx installed wakechart 0.2.0 from PyPI in an isolated Windows environment; --version and prompt agent succeeded.",
+   "title": "Publicación en PyPI",
+   "scope": "Instalación con pipx install wakechart y publicación confiable mediante un workflow.",
+   "done_when": "Funciona pipx install wakechart.",
+   "verification": "wakechart 0.2.0 publicado en PyPI por GitHub Actions, ejecución 46432959389. pipx lo instaló en un entorno aislado de Windows y funcionaron --version y prompt agent.",
    "depends": [
     "T008"
    ],
@@ -214,10 +214,10 @@
    "phase": "F3",
    "team": "core",
    "status": "provisional",
-   "title": "GitHub issues and milestones as planned work",
-   "scope": "Optional import of open issues/milestones as committed or provisional deliverables, linked by number.",
-   "done_when": "A milestone shows up as a phase with its issues.",
-   "verification": "Tests with recorded API responses.",
+   "title": "Issues e hitos de GitHub como trabajo planificado",
+   "scope": "Importar opcionalmente issues e hitos abiertos como entregables comprometidos o provisionales, vinculados por número.",
+   "done_when": "Un hito aparece como fase con sus issues.",
+   "verification": "Pruebas con respuestas de API registradas.",
    "estimate": {
     "start": "2026-12-07T10:00:00-03:00",
     "end": "2026-12-14T20:00:00-03:00"
@@ -228,10 +228,10 @@
    "phase": "F3",
    "team": "core",
    "status": "provisional",
-   "title": "TODO and ROADMAP file parsing",
-   "scope": "Read checklists from ROADMAP.md / TODO.md as candidate deliverables for the agent to confirm.",
-   "done_when": "Unchecked items appear as suggestions in the Notes view.",
-   "verification": "Unit tests.",
+   "title": "Lectura de archivos TODO y ROADMAP",
+   "scope": "Leer listas de ROADMAP.md y TODO.md como posibles entregables para que el agente los confirme.",
+   "done_when": "Los elementos pendientes aparecen como sugerencias en Notas.",
+   "verification": "Pruebas unitarias.",
    "estimate": {
     "start": "2026-12-14T10:00:00-03:00",
     "end": "2026-12-18T20:00:00-03:00"
@@ -242,10 +242,10 @@
    "phase": "F4",
    "team": "viewer",
    "status": "provisional",
-   "title": "Light theme and print-friendly summary",
-   "scope": "Light palette following the system setting; one-page summary view.",
-   "done_when": "Readable in both themes.",
-   "verification": "Visual check.",
+   "title": "Tema claro y resumen para impresión",
+   "scope": "Paleta clara según la configuración del sistema y resumen de una página.",
+   "done_when": "El visor se lee en ambos temas.",
+   "verification": "Revisión visual.",
    "estimate": {
     "start": "2026-12-18T10:00:00-03:00",
     "end": "2026-12-22T20:00:00-03:00"
@@ -256,10 +256,10 @@
    "phase": "F4",
    "team": "viewer",
    "status": "provisional",
-   "title": "Dependency arrows and critical path",
-   "scope": "Draw depends links on the Gantt and highlight the path that sets the end date.",
-   "done_when": "Planned work shows what blocks the release.",
-   "verification": "Visual check on the pilot.",
+   "title": "Flechas de dependencias y ruta crítica",
+   "scope": "Dibujar las dependencias en el Gantt y destacar la ruta que determina la fecha de término.",
+   "done_when": "El trabajo planificado muestra qué bloquea la publicación.",
+   "verification": "Revisión visual en el proyecto piloto.",
    "estimate": {
     "start": "2026-12-22T10:00:00-03:00",
     "end": "2026-12-30T20:00:00-03:00"
@@ -271,9 +271,9 @@
    "team": "core",
    "status": "done",
    "priority": "high",
-   "title": "Extraction correctness (items 1, 17, 18, 19, 21)",
-   "scope": "Sort commits and tags by real instant, not ISO text; stable order for equal timestamps; core.quotePath=false or -z for non-ASCII paths; fall back to origin/<ref> in CI; reject refs starting with '-' and pass '--'.",
-   "done_when": "Mixed-timezone, same-second and non-ASCII-path commits are ordered and classified correctly; the dogfood passes on a PR checkout.",
+   "title": "Corrección de la extracción (puntos 1, 17, 18, 19 y 21)",
+   "scope": "Ordenar commits y etiquetas por instante real, conservar el orden en empates, admitir rutas no ASCII, usar origin/<ref> como alternativa en CI y rechazar refs que parezcan opciones.",
+   "done_when": "Los commits con distintas zonas horarias, fechas iguales y rutas no ASCII se ordenan y clasifican correctamente. El dogfood funciona en un checkout de PR.",
    "verification": "tests/test_cli.py: test_mixed_timezones_sorted_by_instant, test_same_timestamp_keeps_commit_order, test_non_ascii_path_is_classified, test_refs_cannot_be_options, test_falls_back_to_origin_ref.",
    "source": "mejoras.md",
    "commits": [
@@ -286,9 +286,9 @@
    "team": "core",
    "status": "done",
    "priority": "high",
-   "title": "Clear errors and full validation (items 2, 3, 4, 5, 6)",
-   "scope": "Malformed roadmap.json reports file/line/column; validate collects every error (ID pattern, duplicate phases, dates, estimate order, depends cycles); escape IDs in the viewer, allow only http(s) repo_url, escape '<' in embedded JSON; warn on ambiguous hash prefixes.",
-   "done_when": "No traceback from user input; one run lists all schema problems; imported bundles cannot inject HTML.",
+   "title": "Errores claros y validación completa (puntos 2 a 6)",
+   "scope": "Informar archivo, línea y columna de JSON inválido. Acumular errores de validación, escapar IDs y JSON, restringir repo_url a HTTP(S) y advertir sobre prefijos ambiguos.",
+   "done_when": "Una ejecución informa los problemas de esquema y las entradas de usuario no producen traceback.",
    "verification": "tests/test_cli.py: test_bad_json_reports_position, test_validation_lists_every_problem, test_valid_roadmap_has_no_errors, test_embedded_json_cannot_break_out_of_script, test_ambiguous_hash_prefix_warns.",
    "source": "mejoras.md",
    "depends": [
@@ -304,10 +304,10 @@
    "team": "core",
    "status": "done",
    "priority": null,
-   "title": "Discipline rules and merge commits (items 20, 22)",
-   "scope": "Case-insensitive extensions and **/ patterns in the template; project option for merges (skip, follow-parent, classify).",
-   "done_when": "README.MD and pkg/tests/x.py classify correctly; PR merges never show as unclassified.",
-   "verification": "tests/test_cli.py: test_default_disciplines_cover_case_and_nested_paths, test_extract_refreshes_legacy_discipline_cache, test_merge_policies_on_detached_pr_checkout. All 21 unit tests passed.",
+   "title": "Reglas de disciplina y commits de merge (puntos 20 y 22)",
+   "scope": "Reglas sin distinción de mayúsculas, patrones **/ y opciones de merge skip, follow-parent y classify.",
+   "done_when": "README.MD y pkg/tests/x.py se clasifican correctamente.",
+   "verification": "tests/test_cli.py: test_default_disciplines_cover_case_and_nested_paths, test_extract_refreshes_legacy_discipline_cache, test_merge_policies_on_detached_pr_checkout. Pasaron 21 pruebas.",
    "source": "mejoras.md",
    "commits": [
     "b1263a3"
@@ -322,10 +322,10 @@
    "team": "core",
    "status": "done",
    "priority": null,
-   "title": "Truly incremental extraction (items 7, 8)",
-   "scope": "List hashes first and ask numstat only for new commits; parse dates once in resolve.",
-   "done_when": "A second extract on a large repository is much faster than the first.",
-   "verification": "Windows benchmark on a synthetic repository with 5,000 commits and 8 file changes per commit. Over three runs, median extraction time dropped from 2.955 s without a cache to 0.921 s with a cache (3.21x). Regression tests: test_incremental_numstat_only_reads_uncached_commits and test_resolve_parses_each_commit_date_once. All 23 unit tests passed.",
+   "title": "Extracción incremental real (puntos 7 y 8)",
+   "scope": "Consultar numstat solo para commits nuevos y analizar cada fecha una vez en resolve.",
+   "done_when": "La segunda extracción de un repositorio grande es considerablemente más rápida.",
+   "verification": "En Windows, con 5.000 commits y 8 archivos por commit, la mediana bajó de 2,955 s sin caché a 0,921 s con caché. Pasaron 23 pruebas. Pruebas: test_incremental_numstat_only_reads_uncached_commits y test_resolve_parses_each_commit_date_once.",
    "source": "mejoras.md",
    "commits": [
     "9e070ff"
@@ -340,10 +340,10 @@
    "team": "core",
    "status": "done",
    "priority": null,
-   "title": "Workspace index, machine-readable output, per-author sessions (items 9, 10, 11)",
-   "scope": "With --index, index.html links to every project; build and all support --json; session_scope can group sessions by author.",
-   "done_when": "Pages root works with several projects; an agent can read unclassified commits as JSON.",
-   "verification": "tests/test_cli.py: test_multi_project_pages_index, test_json_build_reports_every_unclassified_commit_in_strict_mode, test_author_sessions_keep_same_name_authors_separate. All 26 tests passed. A local build with the Pages action flags served the root and both roadmaps over HTTP 200; Chromium showed the per-author explanation in both languages.",
+   "title": "Índice, salida JSON y sesiones por autor (puntos 9, 10 y 11)",
+   "scope": "Con --index, la portada enlaza todos los proyectos. build y all admiten --json y session_scope permite agrupar por autor.",
+   "done_when": "La raíz de Pages funciona con varios proyectos y un agente puede leer los commits sin clasificar en JSON.",
+   "verification": "Pasaron 26 pruebas. Una compilación local con las opciones de Pages sirvió la portada y ambos roadmaps por HTTP 200. Chromium mostró la explicación en ambos idiomas. Pruebas: test_multi_project_pages_index, test_json_build_reports_every_unclassified_commit_in_strict_mode y test_author_sessions_keep_same_name_authors_separate.",
    "source": "mejoras.md",
    "commits": [
     "8c3d63d"
@@ -355,10 +355,10 @@
    "team": "viewer",
    "status": "done",
    "priority": null,
-   "title": "Viewer: links, accessibility, years, versions (items 12, 13, 23, 24)",
-   "scope": "Write #ID on open; trap and restore modal focus; hide empty Teams tab; report storage failures; show the year when it differs from Now; find the first tag containing all of a deliverable's commits using Git ancestry.",
-   "done_when": "Links are copyable, the modal is keyboard-safe, dates are unambiguous across years, versions follow ancestry.",
-   "verification": "All 28 tests passed with Chromium enabled. The browser test covers link and focus behavior, empty Teams, dates, and a simulated storage quota error. The Git test covers tags on separate branches, a common release, unreleased commits, and tag deletion with a warm cache. The Spanish modal was visually checked on a pre-2026 roadmap.",
+   "title": "Visor: enlaces, accesibilidad, años y versiones (puntos 12, 13, 23 y 24)",
+   "scope": "Actualizar #ID al abrir, controlar el foco del modal, ocultar Equipos cuando esté vacío, informar errores de almacenamiento y usar la ascendencia de Git para las versiones.",
+   "done_when": "Los enlaces se pueden copiar, el modal es accesible con teclado y las fechas y versiones son claras.",
+   "verification": "Pasaron 28 pruebas con Chromium. Se verificaron enlaces, foco, equipos, fechas, cuota de almacenamiento y etiquetas en ramas distintas. Se revisó visualmente el modal en español.",
    "source": "mejoras.md",
    "commits": [
     "faedb77"
@@ -373,10 +373,10 @@
    "team": "ship",
    "status": "done",
    "priority": null,
-   "title": "Tests that run from a clean checkout (items 14, 15)",
-   "scope": "tests/ adds src to the path (or AGENTS.md documents pip install -e .); cover mixed timezones, match from/to, explicit hash over rule, bad JSON, multi-project build, ambiguous prefixes.",
-   "done_when": "python -m unittest discover -s tests passes without installing the package.",
-   "verification": "Tests run without pip install. Mixed timezones, bad JSON, ambiguous prefixes, validation and multi-project builds are covered. test_match_date_bounds_are_inclusive_across_timezones and test_explicit_hash_takes_precedence_over_earlier_match_rule cover the remaining cases. 30 tests passed with one optional Chromium test skipped.",
+   "title": "Pruebas desde un checkout limpio (puntos 14 y 15)",
+   "scope": "Ejecutar pruebas sin instalar el paquete y cubrir zonas horarias, límites de match, precedencia de hash, JSON inválido, varios proyectos y prefijos ambiguos.",
+   "done_when": "python -m unittest discover -s tests funciona sin instalar el paquete.",
+   "verification": "La suite cubre los casos indicados. Pasaron 30 pruebas con una prueba opcional de Chromium omitida. Pruebas pendientes incorporadas: test_match_date_bounds_are_inclusive_across_timezones y test_explicit_hash_takes_precedence_over_earlier_match_rule.",
    "source": "mejoras.md",
    "commits": [
     "c879beb",
@@ -387,13 +387,13 @@
  "notes": [
   {
    "date": "2026-11-29",
-   "title": "Origin",
-   "body": "Built after a local prototype (ai-planner) used on a game-port repository with 184 commits. That prototype's history is not part of this repository."
+   "title": "Origen",
+   "body": "Creado después de un prototipo local (ai-planner) usado en un repositorio de port de un juego con 184 commits. Ese historial no forma parte de este repositorio."
   },
   {
    "date": "2026-11-30",
-   "title": "Code review in mejoras.md",
-   "body": "24 findings from a code analysis of 0.1.1 (items 1-24), grouped into F5 Hardening (T015-T021). Item 16 (PyPI) is T010."
+   "title": "Revisión de código en mejoras.md",
+   "body": "24 hallazgos del análisis de código de la versión 0.1.1, agrupados en la fase F5 (T015-T021). El punto 16, publicación en PyPI, corresponde a T010."
   }
  ]
 }
