@@ -53,6 +53,11 @@
     }
    }
   },
+  "session_scope": {
+   "enum": ["global", "author"],
+   "default": "global",
+   "description": "Use the previous commit across the repository or only the previous commit by the same author."
+  },
   "session_gap_minutes": {
    "type": "integer",
    "minimum": 1,

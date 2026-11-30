@@ -8,6 +8,8 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import fnmatch
+import hashlib
+import html
 import json
 import re
 import subprocess
@@ -18,7 +20,7 @@ from pathlib import Path
 from . import __version__
 
 SCHEMA_VERSION = 1
-EXTRACT_CACHE_VERSION = 1
+EXTRACT_CACHE_VERSION = 2
 SEP = "\x1e"  # between commits
 FS = "\x1f"   # between header fields
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
@@ -142,7 +144,7 @@ def extract(ws: Workspace, pid: str, out=print) -> dict:
     reusable = old.get("cache_version") == EXTRACT_CACHE_VERSION and old.get("rules") == rules
     known = {c["hash"]: c for c in old.get("commits", [])} if reusable else {}
 
-    fmt = FS.join(["%H", "%h", "%aI", "%an", "%s", "%P"])
+    fmt = FS.join(["%H", "%h", "%aI", "%an", "%s", "%P", "%ae"])
     merge_args = ["--no-merges"] if merges == "skip" else []
     stats_args = ["--no-renames", "--numstat", "--no-color", f"--format={SEP}{fmt}"]
     if known:
@@ -160,7 +162,7 @@ def extract(ws: Workspace, pid: str, out=print) -> dict:
     fresh = {}
     for chunk in log.split(SEP)[1:]:
         head, _, body = chunk.partition("\n")
-        h, short, date, author, subject, parents = head.split(FS)
+        h, short, date, author, subject, parents, email = head.split(FS)
         disc: dict[str, list[int]] = {}
         files = 0
         for line in body.strip().splitlines():
@@ -176,6 +178,8 @@ def extract(ws: Workspace, pid: str, out=print) -> dict:
         commit = {"hash": h, "short": short, "date": date, "author": author,
                   "subject": subject, "merge": len(parents) > 1,
                   "files": files, "disciplines": disc}
+        if email:
+            commit["author_id"] = hashlib.sha256(email.casefold().encode("utf-8")).hexdigest()
         if commit["merge"]:
             commit["first_parent"] = parents[0]
         fresh[h] = commit
@@ -244,6 +248,8 @@ def validation_errors(roadmap) -> list[str]:
     errs: list[str] = []
     if roadmap.get("schema") != SCHEMA_VERSION:
         errs.append(f"schema is {roadmap.get('schema')!r}, expected {SCHEMA_VERSION}")
+    if roadmap.get("session_scope", "global") not in ("global", "author"):
+        errs.append("session_scope must be global or author")
     for key in ("project", "phases", "deliverables"):
         if key not in roadmap:
             errs.append(f"missing {key!r}")
@@ -380,12 +386,17 @@ def resolve(roadmap: dict, gitdata: dict, out=print) -> dict:
     # (same work session), otherwise a fixed lead-in. An approximation, not effort.
     gap_max = dt.timedelta(minutes=roadmap.get("session_gap_minutes", 90))
     lead = dt.timedelta(minutes=roadmap.get("lead_in_minutes", 20))
-    span, prev = {}, None
+    by_author = roadmap.get("session_scope") == "author"
+    span, last_commit = {}, {}
     for c in commits:
         d = when[c["hash"]]
+        key = None
+        if by_author:
+            key = c.get("author_id") or ("name", c.get("author"))
+        prev = last_commit.get(key)
         start = prev if prev is not None and dt.timedelta(0) <= d - prev <= gap_max else d - lead
         span[c["hash"]] = (start, d)
-        prev = d
+        last_commit[key] = d
 
     per_item: dict[str, list[dict]] = {}
     for c in commits:
@@ -459,6 +470,39 @@ def build(ws: Workspace, pid: str, out_dir: Path | None = None, index: bool = Fa
     return bundle
 
 
+def write_workspace_index(dest: Path, pages: list[tuple[str, dict]]) -> None:
+    lang = "es" if pages[0][1].get("lang") == "es" else "en"
+    title = "Proyectos de wakechart" if lang == "es" else "wakechart projects"
+    links = []
+    for href, project in pages:
+        name = project.get("name") or Path(href).stem
+        links.append(f'<li><a href="{html.escape(href)}">{html.escape(str(name))}</a></li>')
+    entries = "\n".join(links)
+    write_text(dest / "index.html", f"""<!doctype html>
+<html lang="{lang}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title}</title>
+<style>
+  :root {{ color-scheme: light dark; font: 1rem system-ui, sans-serif; }}
+  main {{ max-width: 42rem; margin: 3rem auto; padding: 0 1.25rem; }}
+  ul {{ padding-inline-start: 1.25rem; }}
+  li {{ margin-block: .75rem; overflow-wrap: anywhere; }}
+</style>
+</head>
+<body>
+<main>
+<h1>{title}</h1>
+<ul>
+{entries}
+</ul>
+</main>
+</body>
+</html>
+""")
+
+
 # ---------------------------------------------------------------- scaffolding
 
 def new(ws: Workspace, pid: str, repo: str, name: str | None = None, lang: str = "en", out=print) -> None:
@@ -523,8 +567,9 @@ def main(argv: list[str] | None = None) -> int:
         s.add_argument("id", nargs="?", help="project id (default: every project in the workspace)")
         if c != "extract":
             s.add_argument("--out", type=Path, help="output folder (default: <workspace>/dist)")
-            s.add_argument("--index", action="store_true", help="write index.html instead of <id>.html")
+            s.add_argument("--index", action="store_true", help="write index.html for a project or the workspace")
             s.add_argument("--strict", action="store_true", help="fail if any commit is unclassified")
+            s.add_argument("--json", action="store_true", help="print classification stats as JSON to stdout")
     sub.add_parser("list", help="list projects in the workspace")
     s = sub.add_parser("prompt", help="print the instructions for an AI agent")
     s.add_argument("kind", nargs="?", default="agent", choices=["agent", "new"])
@@ -548,15 +593,29 @@ def main(argv: list[str] | None = None) -> int:
             ids = [a.id] if a.id else ws.projects()
             if not ids:
                 raise WakeError(f"no projects in {ws.root / 'projects'}")
-            failed = False
-            for pid in ids:
-                if a.cmd in ("extract", "all"):
+            if a.cmd == "extract":
+                for pid in ids:
                     extract(ws, pid)
-                if a.cmd in ("build", "all"):
-                    b = build(ws, pid, a.out, a.index and len(ids) == 1)
-                    failed |= bool(a.strict and b["stats"]["unclassified"])
-            if failed:
-                raise WakeError("unclassified commits (--strict)")
+            else:
+                out = (lambda line: print(line, file=sys.stderr)) if a.json else print
+                dest = (a.out or ws.root / "dist").resolve()
+                multi_index = a.index and len(ids) > 1
+                pages, stats = [], {}
+                for pid in ids:
+                    if a.cmd == "all":
+                        extract(ws, pid, out=out)
+                    # Reserve workspace index.html even if a project is named "index".
+                    page = Path("index/index.html") if multi_index and pid == "index" else Path(f"{pid}.html")
+                    b = build(ws, pid, dest / page.parent, a.index and not multi_index, out=out)
+                    pages.append((page.as_posix(), b["roadmap"]["project"]))
+                    stats[pid] = b["stats"]
+                if multi_index:
+                    write_workspace_index(dest, pages)
+                    out(f"workspace index -> {dest / 'index.html'}")
+                if a.json:
+                    print(json.dumps({"projects": stats}))
+                if a.strict and any(s["unclassified"] for s in stats.values()):
+                    raise WakeError("unclassified commits (--strict)")
     except WakeError as e:
         print(f"wakechart: error: {e}", file=sys.stderr)
         return 1

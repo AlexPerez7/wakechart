@@ -27,7 +27,7 @@ Inside a repository set up with `wakechart init`, the workspace is `.wakechart/`
 wakechart all <id>
 ```
 
-1. Read the output: it lists the **unclassified** commits.
+1. Read the **unclassified** commits. Use `wakechart all <id> --json` to get the full list in `projects.<id>.unclassified` on stdout.
 2. Add each one to an existing deliverable (`commits`) or create a new deliverable.
 3. If a `committed` or `provisional` deliverable now has commits, move it to `in_progress` or `done` and remove its `estimate`.
 4. Re-read the repository's planning documents (ROADMAP, TODO, CHANGELOG, open issues if available) and add, close or re-estimate planned deliverables. Put the document in `source`.

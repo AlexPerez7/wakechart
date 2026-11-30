@@ -17,20 +17,21 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))  # run with
 from wakechart import cli  # noqa: E402
 
 
-def run_git(repo: Path, *args: str, date: str | None = None) -> None:
-    env = dict(os.environ, GIT_AUTHOR_NAME="Test", GIT_AUTHOR_EMAIL="t@example.invalid",
+def run_git(repo: Path, *args: str, date: str | None = None, author_email: str = "t@example.invalid") -> None:
+    env = dict(os.environ, GIT_AUTHOR_NAME="Test", GIT_AUTHOR_EMAIL=author_email,
                GIT_COMMITTER_NAME="Test", GIT_COMMITTER_EMAIL="t@example.invalid")
     if date:
         env["GIT_AUTHOR_DATE"] = env["GIT_COMMITTER_DATE"] = date
     subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True, env=env)
 
 
-def commit(repo: Path, path: str, text: str, msg: str, date: str) -> None:
+def commit(repo: Path, path: str, text: str, msg: str, date: str, *,
+           author_email: str = "t@example.invalid") -> None:
     f = repo / path
     f.parent.mkdir(parents=True, exist_ok=True)
     f.write_text(text, encoding="utf-8")
     run_git(repo, "add", "-A")
-    run_git(repo, "commit", "-q", "-m", msg, date=date)
+    run_git(repo, "commit", "-q", "-m", msg, date=date, author_email=author_email)
 
 
 def wake(*args: str) -> tuple[int, str, str]:
@@ -332,6 +333,60 @@ class WakechartTest(unittest.TestCase):
         self.assertTrue(cs[1]["start"].startswith("2026-01-01T10:00"))
         self.assertTrue(cs[2]["start"].startswith("2026-01-03T08:40"))
         self.assertEqual(b["roadmap"]["deliverables"][0]["_dates"]["kind"], "reconstructed")
+
+    def test_author_sessions_keep_same_name_authors_separate(self):
+        commit(self.repo, "src/b.py", "b\n", "feat: other author", "2026-01-03T09:10:00Z",
+               author_email="other@example.invalid")
+        commit(self.repo, "src/c.py", "c\n", "feat: original author", "2026-01-03T09:20:00Z")
+        data = self.extract_demo()
+        roadmap = cli.load_json(self.roadmap_path())
+        item = roadmap["deliverables"][0]
+        cli.resolve(roadmap, data, out=lambda _: None)
+        self.assertTrue(item["_commits"][-1]["start"].startswith("2026-01-03T09:10"))
+        roadmap["session_scope"] = "author"
+        self.assertEqual(cli.validation_errors(roadmap), [])
+        cli.resolve(roadmap, data, out=lambda _: None)
+        self.assertTrue(item["_commits"][-2]["start"].startswith("2026-01-03T08:50"))
+        self.assertTrue(item["_commits"][-1]["start"].startswith("2026-01-03T09:00"))
+        self.assertNotIn("@example.invalid", json.dumps(roadmap))
+        self.assertNotIn("author_id", item["_commits"][-1])
+        roadmap["session_scope"] = "invalid"
+        self.assertTrue(any("session_scope" in error for error in cli.validation_errors(roadmap)))
+
+    def test_multi_project_pages_index(self):
+        site = Path(self.tmp.name) / "site"
+        for pid, name in (("demo", "Demo & notes"), ("index", "Another project")):
+            self.assertEqual(wake("-w", str(self.ws), "new", pid, str(self.repo), "--name", name)[0], 0)
+        code, out, err = wake("-w", str(self.ws), "all", "--out", str(site), "--index", "--strict", "--json")
+        self.assertEqual(code, 0, err)
+        self.assertEqual(set(json.loads(out)["projects"]), {"demo", "index"})
+        home = (site / "index.html").read_text(encoding="utf-8")
+        self.assertIn('<a href="demo.html">Demo &amp; notes</a>', home)
+        self.assertIn('<a href="index/index.html">Another project</a>', home)
+        for pid, directory in (("demo", site), ("index", site / "index")):
+            html = (directory / f"{pid}.html").read_text(encoding="utf-8")
+            self.assertIn("<script>", html)
+            bundle = cli.load_json(directory / f"{pid}.bundle.json")
+            self.assertEqual(bundle["stats"]["classified"], 3)
+
+    def test_json_build_reports_every_unclassified_commit_in_strict_mode(self):
+        data = self.extract_demo()
+        ws = cli.Workspace(self.ws)
+        _, gj, rj = ws.files("demo")
+        original = data["commits"][0]
+        data["commits"] = [dict(original, hash=f"{i:040x}", short=f"{i:07x}", subject=f"cambio {i} — árbol")
+                           for i in range(24)]
+        cli.save_json(gj, data)
+        roadmap = cli.load_json(rj)
+        roadmap["deliverables"][0].pop("match")
+        cli.save_json(rj, roadmap)
+        code, out, err = wake("-w", str(self.ws), "build", "--json", "--strict")
+        self.assertEqual(code, 1)
+        self.assertIn("unclassified commits (--strict)", err)
+        stats = json.loads(out)["projects"]["demo"]
+        self.assertEqual((stats["classified"], stats["total"]), (0, 24))
+        self.assertEqual(len(stats["unclassified"]), 24)
+        self.assertEqual(stats["unclassified"][-1]["subject"], "cambio 23 — árbol")
 
     def test_validation_errors(self):
         wake("-w", str(self.ws), "new", "demo", str(self.repo))

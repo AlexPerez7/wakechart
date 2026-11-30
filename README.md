@@ -71,12 +71,16 @@ Open `../spoon-knife-roadmap/dist/spoon-knife.html#T002` in a browser to see the
 | `wakechart new <id> <repo>` | Create `projects/<id>/` for a repository (`--lang en\|es`, `--name`) |
 | `wakechart init` | Create a `.wakechart/` workspace inside the current repository |
 | `wakechart extract [id]` | Read git history into `git.json` (reuses what it already read) |
-| `wakechart build [id]` | `roadmap.json` + `git.json` → `dist/<id>.html` (`--out`, `--index`, `--strict`) |
+| `wakechart build [id]` | `roadmap.json` + `git.json` → `dist/<id>.html` (`--out`, `--index`, `--strict`, `--json`) |
 | `wakechart all [id]` | `extract` + `build`; without an id, every project |
 | `wakechart list` | List the workspace's projects |
 | `wakechart prompt [agent\|new]` | Print the instructions for an AI agent |
 
 Every command takes `-w <workspace>` (default: the current folder).
+
+Use `wakechart all --index` to generate an `index.html` that links to each project in a multi-project workspace. A project whose ID is `index` gets its own `index/index.html` in that layout. With a single selected project, `index.html` opens that roadmap directly.
+
+Use `wakechart build --json` or `wakechart all --json` to get a JSON object on stdout. Each entry under `projects` is keyed by project ID and contains `classified`, `total` and the complete `unclassified` list. Diagnostics go to stderr. With `--strict`, unclassified commits still produce a report and exit code 1.
 
 ## Files
 
@@ -169,6 +173,8 @@ wakechart does not call any AI service. The agent you already use edits `roadmap
 ## How dates are reconstructed
 
 Each commit becomes a bar from the previous commit, if that one is close enough to be part of the same work session (`session_gap_minutes`, default 90), or from `lead_in_minutes` (default 20) before it. A deliverable's bars are its commits' bars merged. This shows *when* work happened, not *how long it took*: the viewer says so wherever it shows a duration.
+
+Set `"session_scope": "author"` in `roadmap.json` to reconstruct sessions separately for each Git author. Wakechart uses the commit email to distinguish authors with the same display name and publishes the display name in the bundle. Run `wakechart all` to refresh an older extraction cache. The default scope is `global`.
 
 ## License
 

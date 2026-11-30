@@ -318,6 +318,7 @@ const I18N = {
     notes: "Notes", readDates: "How to read the dates",
     dReal: "Author date of each commit, as stored in git.",
     dRecon: (g, l) => `Bar from the previous commit of the same session (gap ≤ ${g} min) or ${l} min before. Not effort.`,
+    dReconAuthor: (g, l) => `Sessions are tracked separately per author. Each bar starts at that author's previous commit (gap ≤ ${g} min) or ${l} min before.`,
     dEst: "Planned deliverables. Proposed dates, no evidence.", dUnk: "No commits and no estimate: no bar is drawn.",
     origin: "Data source", refs: "Refs", head: "HEAD", uncommitted: n => `${n} uncommitted files`, extracted: "Extracted", built: "Built",
     branches: "Branches", classified: "Classified", ofCommits: (a, b) => `${a} of ${b} commits`,
@@ -355,6 +356,7 @@ const I18N = {
     notes: "Notas", readDates: "Cómo leer las fechas",
     dReal: "Fecha de autor de cada commit, tal como está en git.",
     dRecon: (g, l) => `Barra desde el commit anterior de la misma sesión (hueco ≤ ${g} min) o ${l} min antes. No es tiempo efectivo.`,
+    dReconAuthor: (g, l) => `Las sesiones se calculan por autor. Cada barra empieza en su commit anterior (hueco ≤ ${g} min) o ${l} min antes.`,
     dEst: "Entregables futuros. Fechas propuestas, sin evidencia.", dUnk: "Sin commits ni estimación: no se dibuja barra.",
     origin: "Origen de los datos", refs: "Refs", head: "HEAD", uncommitted: n => `${n} ficheros sin commit`, extracted: "Extraído", built: "Generado",
     branches: "Ramas", classified: "Clasificados", ofCommits: (a, b) => `${a} de ${b} commits`,
@@ -669,11 +671,12 @@ function renderVersions() {
 /* ---------- notes ---------- */
 function renderNotes() {
   const g = B.git || {}, un = B.stats?.unclassified || [];
+  const recon = R.session_scope === "author" ? L.dReconAuthor : L.dRecon;
   const notes = (R.notes || []).map(n => `<article class="card"><h3 class="small">${esc(n.title)}<small>${esc(n.date || "")}</small></h3><div class="prose"><p>${esc(n.body)}</p></div></article>`).join("");
   $("#view-notes").innerHTML = `<h2 class="h-label">${L.notes}</h2><div class="cards">${notes}
     <article class="card"><h3 class="small">${L.readDates}</h3><dl class="kv">
       <dt><span class="kind real">${L.real}</span></dt><dd>${L.dReal}</dd>
-      <dt><span class="kind reconstructed">${L.kind.reconstructed.split(" ")[0]}</span></dt><dd>${L.dRecon(R.session_gap_minutes ?? 90, R.lead_in_minutes ?? 20)}</dd>
+      <dt><span class="kind reconstructed">${L.kind.reconstructed.split(" ")[0]}</span></dt><dd>${esc(recon(R.session_gap_minutes ?? 90, R.lead_in_minutes ?? 20))}</dd>
       <dt><span class="kind estimate">${L.kind.estimate}</span></dt><dd>${L.dEst}</dd>
       <dt><span class="kind">${L.kind.unknown}</span></dt><dd>${L.dUnk}</dd></dl></article>
     <article class="card"><h3 class="small">${L.origin}</h3><dl class="kv">

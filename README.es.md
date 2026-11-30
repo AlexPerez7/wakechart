@@ -45,6 +45,8 @@ Los comandos, el formato de los ficheros, la GitHub Action y la integración con
 
 En `project.json`, las reglas de disciplina ignoran mayúsculas y minúsculas. El patrón `**/tests/*` cubre tanto la carpeta `tests` de la raíz como las carpetas anidadas. La opción `merges` permite omitir los commits de merge (`skip`, por defecto), heredar el entregable del primer padre (`follow-parent`) o clasificarlos con las reglas habituales (`classify`). Usa `classify` si tu roadmap ya asigna merges por hash.
 
+`wakechart all --index` crea una portada con enlaces cuando el espacio de trabajo tiene varios proyectos. Usa `wakechart build --json` para obtener todos los commits sin clasificar en JSON por proyecto. Si el proyecto tiene autores que trabajan en paralelo, agrega `"session_scope": "author"` a `roadmap.json` y ejecuta `wakechart all` para reconstruir las sesiones por autor.
+
 ## Ejemplo de roadmap
 
 El ejemplo de Spoon-Knife agrupa tres commits reales en dos fases. Las instrucciones generan el visor en un espacio de trabajo separado. [Pasos para probar el ejemplo](README.md#sample-roadmap).
