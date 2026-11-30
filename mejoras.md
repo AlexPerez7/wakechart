@@ -6,7 +6,7 @@ Cada hallazgo conserva el diagnóstico original y muestra su estado en el [roadm
 
 Los 24 hallazgos de esta revisión están marcados como resueltos. Las mejoras posteriores y el trabajo pendiente se mantienen en el roadmap. T011 (importación de issues e hitos de GitHub) y T007 (mantenimiento del propio roadmap) están terminados.
 
-Los puntos 25-41 vienen de una revisión de diseño y UX del visor (2026-11-30, sobre una captura del propio roadmap) y están en la fase F6 (T022-T027); T022 a T026 ya están terminados.
+Los puntos 25-41 vienen de una revisión de diseño y UX del visor (2026-11-30, sobre una captura del propio roadmap) y están resueltos en la fase F6 (T022-T027).
 
 ## Bugs (reproducidos)
 
@@ -290,21 +290,21 @@ Las etiquetas en mayúsculas espaciadas de la barra lateral, los KPIs, la cabece
 
 ### 39. El tema no se puede elegir
 
-**Pendiente en T027.**
+**Resuelto en T027 (`c970bfc`).** Botón de tema en la barra lateral: automático, claro u oscuro, con la elección guardada.
 
 Existe el tema claro (`prefers-color-scheme`), pero solo sigue al sistema.
 **Arreglo:** selector claro / oscuro / sistema junto a EN · ES, guardado en `store`.
 
 ### 40. El nombre del proyecto aparece dos veces
 
-**Pendiente en T027.**
+**Resuelto en T027 (`c970bfc`).** La barra lateral muestra un monograma con las iniciales del proyecto; el nombre queda en el título y como `aria-label`.
 
 La barra lateral (`#brand`) y el título (`#pname`) muestran el mismo nombre.
 **Arreglo:** logotipo o monograma en la barra lateral.
 
 ### 41. El detalle del entregable tapa el Gantt
 
-**Pendiente en T027.**
+**Resuelto en T027 (`c970bfc`).** El detalle es un panel lateral: el Gantt se ajusta al ancho restante, marca la fila abierta y permite cambiar de entregable. En pantallas estrechas sigue siendo un diálogo con foco atrapado.
 
 `openItem` abre un modal; para ver otro entregable hay que cerrarlo.
 **Arreglo:** panel lateral que deja el Gantt visible y permite pasar de un entregable a otro.

@@ -470,18 +470,18 @@
    "id": "T027",
    "phase": "F6",
    "team": "viewer",
-   "status": "provisional",
+   "status": "done",
    "priority": "low",
    "title": "Tema manual, marca y panel de detalle (puntos 39, 40 y 41)",
    "scope": "Selector de tema claro u oscuro junto al idioma, logotipo en la barra lateral en lugar del nombre repetido y detalle del entregable en un panel lateral en lugar de un modal.",
    "done_when": "El tema se elige y se recuerda, y el detalle convive con el Gantt.",
    "source": "mejoras.md",
-   "estimate": {
-    "start": "2026-12-03T09:00:00-03:00",
-    "end": "2026-12-03T18:00:00-03:00"
-   },
    "depends": [
     "T024"
+   ],
+   "verification": "Pasaron 34 pruebas con Edge (ventana de 1400 px). viewer_checks.js verifica el panel lateral (el Gantt deja espacio, la fila abierta se marca, otra fila cambia el contenido, Escape cierra y devuelve el foco), el modo estrecho con diálogo, inert y trampa de foco, el botón de tema (claro, oscuro y automático, recordado) con los colores calculados y el monograma. Revisado el panel en una captura en español. El tema claro se verificó solo con colores calculados, no con una captura.",
+   "commits": [
+    "c970bfc"
    ]
   }
  ],
