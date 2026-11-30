@@ -42,6 +42,24 @@
     const chain = criticalPath(fixture);
     expect(chain.nodes.size === 2 && chain.nodes.has("a") && chain.nodes.has("b"),
            "missing dates, dependencies and cycles excluded");
+    const g = document.querySelector("#gantt");
+    const viewW = Math.max(160, g.clientWidth - labw());
+    expect(ui.scale === "fit" && document.querySelector('[data-scale="fit"]').classList.contains("on"), "Fit is the default scale");
+    const fit = scale(), spans = visibleItems().flatMap(i => i.segs.flat());
+    expect(Math.abs(ppm * fit.win - viewW) < 1 && fit.lo <= Math.min(...spans) && fit.lo + fit.win >= Math.max(...spans),
+           "Fit window covers every visible deliverable");
+    expect(Math.abs(g.scrollLeft - x(fit.lo)) < 2, "Fit scrolls to the first deliverable ");
+    const fitWin = fit.win;
+    zoomBy(0.5, 0.5);
+    expect(Math.abs(scale().win - fitWin / 2) < 1 && ui.scale === "fit", "zoom halves the window");
+    document.querySelector('[data-scale="fit"]').click();
+    expect(ui.focus === null && Math.abs(scale().win - fitWin) < 1, "Fit button resets zoom");
+    document.querySelector('[data-scale="1d"]').click();
+    expect(scale().id === "1d" && !document.querySelector('[data-scale="fit"]').classList.contains("on"), "fixed scale still works");
+    document.querySelector('[data-scale="fit"]').click();
+    document.querySelector(".grow-r.phase .lab").dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+    expect(ui.focus && ui.focus.hi - ui.focus.lo <= fitWin + 1, "double-click zooms to a phase");
+    document.querySelector('[data-scale="fit"]').click();
     document.querySelector("#collapseAll").click();
     expect(!document.querySelector(".dependencies"), "collapsed rows hide arrows");
     document.querySelector("#expandAll").click();

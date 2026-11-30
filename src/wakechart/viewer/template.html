@@ -128,6 +128,9 @@ select.btn { text-transform: none; letter-spacing: 0; font: 13px var(--f-body); 
 /* gantt */
 .gantt { position: relative; overflow: auto; max-height: min(72vh, 860px); border: 1px solid var(--line); background: var(--panel); overscroll-behavior: contain; margin-top: 12px; }
 .gcontent { position: relative; }
+.gantt.dragging { cursor: grabbing; user-select: none; }
+.gantt .track { cursor: grab; }
+.gantt .bar { cursor: pointer; }
 .grow-r { display: flex; height: var(--rowh); border-bottom: 1px solid var(--line); }
 .grow-r.phase { background: var(--panel-2); }
 .grow-r.item:nth-child(even) { background: var(--row-alt); }
@@ -381,7 +384,8 @@ const I18N = {
     noData: "No data. Build a roadmap with “wakechart all <id>” or import a bundle.", made: "Made with",
     months: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
     days: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
-    scale: { "6h": "6 h", "1d": "1 day", "3d": "3 days", "1w": "1 week", "1m": "1 month" }
+    scale: { fit: "Fit", "6h": "6 h", "1d": "1 day", "3d": "3 days", "1w": "1 week", "1m": "1 month" },
+    fitHelp: "Fit the visible deliverables. Ctrl+wheel zooms, drag to pan, double-click a phase to zoom to it."
   },
   es: {
     vTrack: "Seguimiento", vVersions: "Versiones", vNotes: "Notas", project: "Proyecto",
@@ -423,7 +427,8 @@ const I18N = {
     noData: "No hay datos. Genera un roadmap con «wakechart all <id>» o importa un bundle.", made: "Hecho con",
     months: ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic"],
     days: ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"],
-    scale: { "6h": "6 h", "1d": "1 día", "3d": "3 días", "1w": "1 semana", "1m": "1 mes" }
+    scale: { fit: "Ajustar", "6h": "6 h", "1d": "1 día", "3d": "3 días", "1w": "1 semana", "1m": "1 mes" },
+    fitHelp: "Ajusta a los entregables visibles. Ctrl+rueda hace zoom, arrastra para desplazar y doble clic en una fase la amplía."
   }
 };
 const SCALES = [
@@ -547,7 +552,8 @@ function load(bundle) {
 const ui = {
   view: store.get("view", "track"),
   group: store.get("group", "phase"),
-  scale: store.get("scale", "1w"),
+  scale: store.get("scale", "fit"),
+  focus: null,
   open: null,
   statuses: new Set(store.get("statuses", STATUSES)),
   team: "", q: "", lang: null
@@ -590,7 +596,32 @@ function renderHeader() {
 }
 
 /* ---------- gantt ---------- */
-const scale = () => SCALES.find(s => s.id === ui.scale) || SCALES[3];
+const FIT_STEPS = [5, 10, 15, 30, 60, 120, 180, 360, 720, 1440, 2880, 10080, 20160].map(m => m * 6e4);
+function fitScale() {
+  let lo, hi;
+  if (ui.focus) ({ lo, hi } = ui.focus);
+  else {
+    const pts = visibleItems().flatMap(i => i.segs.flat());
+    if (!pts.length) pts.push(now);
+    lo = Math.min(...pts); hi = Math.max(...pts);
+    const pad = Math.max((hi - lo) * 0.04, 6e4);
+    lo = Math.max(lo - pad, range[0]); hi = Math.min(hi + pad, range[1]);
+  }
+  const win = Math.max(hi - lo, 30 * 6e4);
+  const lab = FIT_STEPS.find(v => v >= win / 8) || FIT_STEPS[FIT_STEPS.length - 1];
+  return { id: "fit", win, lo, lab, tick: lab >= 864e5 ? 864e5 : lab / 2 };
+}
+const scale = () => ui.scale === "fit" ? fitScale() : SCALES.find(s => s.id === ui.scale) || SCALES[3];
+let lastFit = "";
+function zoomBy(factor, frac) {
+  const g = $("#gantt"), viewW = Math.max(160, g.clientWidth - labw()), sc = scale();
+  const cur = ui.focus || (sc.id === "fit" ? { lo: sc.lo, hi: sc.lo + sc.win }
+    : { lo: range[0] + g.scrollLeft / ppm, hi: range[0] + (g.scrollLeft + viewW) / ppm });
+  const win = Math.min(Math.max((cur.hi - cur.lo) * factor, 10 * 6e4), range[1] - range[0]);
+  const lo = Math.min(Math.max(cur.lo + frac * (cur.hi - cur.lo) - frac * win, range[0]), range[1] - win);
+  ui.scale = "fit"; ui.focus = { lo, hi: lo + win };
+  renderToolbar(); renderGantt(false);
+}
 let ppm = 1;
 
 function visibleItems() {
@@ -655,6 +686,9 @@ function renderGantt(keepCenter) {
   }
   if (paths.length) body.insertAdjacentHTML("beforeend", `<svg class="dependencies" aria-hidden="true" style="left:${lw}px;top:0" width="${trackW}" height="${body.offsetHeight}">${paths.join("")}</svg>`);
   if (center != null) g.scrollLeft = x(center) - viewW / 2;
+  const fitKey = sc.id === "fit" ? sc.lo + "|" + sc.win : "";
+  if (fitKey && (!keepCenter || fitKey !== lastFit)) g.scrollLeft = x(sc.lo);
+  lastFit = fitKey;
   renderTicks();
 }
 
@@ -692,7 +726,7 @@ function scrollToNow(smooth) {
 }
 
 function renderToolbar() {
-  $("#scales").innerHTML = SCALES.map(s => `<button class="btn ${s.id === ui.scale ? "on" : ""}" data-scale="${s.id}">${L.scale[s.id]}</button>`).join("");
+  $("#scales").innerHTML = [{ id: "fit" }, ...SCALES].map(s => `<button class="btn ${s.id === ui.scale ? "on" : ""}" data-scale="${s.id}"${s.id === "fit" ? ` title="${esc(L.fitHelp)}"` : ""}>${L.scale[s.id]}</button>`).join("");
   const teams = (R.teams || []).filter(t => items.some(i => i.team === t.id));
   const teamSelect = $("#teamSel");
   if (!teams.length) ui.group = "phase";
@@ -914,7 +948,7 @@ function boot(bundle, key) {
   ui.open = new Set(store.get("open:" + R.project.id, null) || R.phases.filter(p => items.some(i => i.phase === p.id && i.status !== "done")).slice(0, 2).map(p => p.id));
   setLang(store.get("lang", null) || R.project.lang || ((navigator.language || "en").startsWith("es") ? "es" : "en"));
   renderAll();
-  renderGantt(false); scrollToNow(false);
+  renderGantt(false); if (ui.scale !== "fit") scrollToNow(false);
 }
 
 /* ---------- events ---------- */
@@ -923,8 +957,8 @@ document.addEventListener("click", e => {
   if (!t) { if (e.target === $("#scrim")) closeModal(); return; }
   if (t.dataset.open) return openItem(t.dataset.open, t);
   if (t.dataset.view) return setView(t.dataset.view);
-  if (t.dataset.scale) { ui.scale = t.dataset.scale; persist(); renderToolbar(); return renderGantt(true); }
-  if (t.dataset.group && t.matches(".tabs button")) { ui.group = t.dataset.group; persist(); renderToolbar(); return renderGantt(true); }
+  if (t.dataset.scale) { ui.scale = t.dataset.scale; ui.focus = null; persist(); renderToolbar(); return renderGantt(ui.scale !== "fit"); }
+  if (t.dataset.group && t.matches(".tabs button")) { ui.group = t.dataset.group; ui.focus = null; persist(); renderToolbar(); return renderGantt(true); }
   if (t.dataset.status) { ui.statuses.has(t.dataset.status) ? ui.statuses.delete(t.dataset.status) : ui.statuses.add(t.dataset.status); persist(); renderToolbar(); return renderGantt(true); }
   if (t.classList.contains("bar")) return openItem(t.dataset.id, $(".lab", t.closest(".grow-r")));
   if (t.classList.contains("lab")) {
@@ -981,6 +1015,37 @@ document.addEventListener("change", e => {
 $("#q").addEventListener("input", e => { ui.q = e.target.value; renderGantt(false); });
 let raf = 0;
 $("#gantt").addEventListener("scroll", () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(renderTicks); }, { passive: true });
+document.addEventListener("dblclick", e => {
+  const lab = e.target.closest?.(".grow-r.phase .lab");
+  if (!lab || ui.view !== "track") return;
+  const gr = groups().find(g => g.id === lab.parentElement.dataset.group);
+  const pts = gr ? visibleItems().filter(gr.filter).flatMap(i => i.segs.flat()) : [];
+  if (!pts.length) return;
+  const lo = Math.min(...pts), hi = Math.max(...pts), pad = Math.max((hi - lo) * 0.04, 6e4);
+  ui.scale = "fit"; ui.focus = { lo: Math.max(lo - pad, range[0]), hi: Math.min(hi + pad, range[1]) };
+  persist(); renderToolbar(); renderGantt(false);
+});
+let zoomPending = 0, zoomFrac = 0.5, zoomRaf = 0, drag = null;
+$("#gantt").addEventListener("wheel", e => {
+  if (!e.ctrlKey) return;
+  e.preventDefault();
+  const g = $("#gantt"), lw = labw(), viewW = Math.max(160, g.clientWidth - lw);
+  zoomFrac = Math.min(Math.max((e.clientX - g.getBoundingClientRect().left - lw) / viewW, 0), 1);
+  zoomPending = (zoomPending || 1) * (e.deltaY > 0 ? 1.25 : 0.8);
+  if (!zoomRaf) zoomRaf = requestAnimationFrame(() => { zoomRaf = 0; const f = zoomPending; zoomPending = 0; zoomBy(f, zoomFrac); });
+}, { passive: false });
+$("#gantt").addEventListener("pointerdown", e => {
+  if (e.button !== 0 || !e.target.closest(".track") || e.target.closest(".bar")) return;
+  drag = { x: e.clientX, left: $("#gantt").scrollLeft, moved: false };
+});
+addEventListener("pointermove", e => {
+  if (!drag) return;
+  if (!drag.moved && Math.abs(e.clientX - drag.x) < 4) return;
+  drag.moved = true; $("#gantt").classList.add("dragging");
+  $("#gantt").scrollLeft = drag.left - (e.clientX - drag.x);
+});
+const endDrag = () => { drag = null; $("#gantt").classList.remove("dragging"); };
+addEventListener("pointerup", endDrag); addEventListener("pointercancel", endDrag);
 let rz = 0;
 addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if (ui.view === "track") renderGantt(true); }, 120); });
 
