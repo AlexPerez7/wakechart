@@ -284,19 +284,18 @@
    "id": "T016",
    "phase": "F5",
    "team": "core",
-   "status": "committed",
+   "status": "done",
    "priority": "high",
    "title": "Clear errors and full validation (items 2, 3, 4, 5, 6)",
    "scope": "Malformed roadmap.json reports file/line/column; validate collects every error (ID pattern, duplicate phases, dates, estimate order, depends cycles); escape IDs in the viewer, allow only http(s) repo_url, escape '<' in embedded JSON; warn on ambiguous hash prefixes.",
    "done_when": "No traceback from user input; one run lists all schema problems; imported bundles cannot inject HTML.",
-   "verification": "Tests with broken files; bundle with hostile IDs.",
+   "verification": "tests/test_cli.py: test_bad_json_reports_position, test_validation_lists_every_problem, test_valid_roadmap_has_no_errors, test_embedded_json_cannot_break_out_of_script, test_ambiguous_hash_prefix_warns.",
    "source": "mejoras.md",
-   "estimate": {
-    "start": "2026-12-02T10:00:00-03:00",
-    "end": "2026-12-04T20:00:00-03:00"
-   },
    "depends": [
     "T015"
+   ],
+   "commits": [
+    "ffc4af3"
    ]
   },
   {
@@ -381,7 +380,7 @@
    "title": "Tests that run from a clean checkout (items 14, 15)",
    "scope": "tests/ adds src to the path (or AGENTS.md documents pip install -e .); cover mixed timezones, match from/to, explicit hash over rule, bad JSON, multi-project build, ambiguous prefixes.",
    "done_when": "python -m unittest discover -s tests passes without installing the package.",
-   "verification": "Done: tests run without pip install. Pending: tests for match from/to, explicit hash over rule, bad JSON, multi-project build, ambiguous prefixes.",
+   "verification": "Done: tests run without pip install; bad JSON, ambiguous prefixes and validation covered. Pending: match from/to, explicit hash over rule, multi-project build.",
    "source": "mejoras.md",
    "commits": [
     "c879beb"
