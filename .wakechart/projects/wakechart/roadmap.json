@@ -54,6 +54,11 @@
    "id": "F5",
    "name": "Fortalecimiento",
    "goal": "Corregir los errores reproducidos y mejorar la extracción, la validación y el visor en repositorios reales (fuente: mejoras.md)."
+  },
+  {
+   "id": "F6",
+   "name": "Experiencia del visor",
+   "goal": "Hacer el Gantt legible en proyectos cortos y largos, y mejorar la navegación, la cabecera y la accesibilidad del visor (fuente: mejoras.md, puntos 25-41)."
   }
  ],
  "deliverables": [
@@ -379,6 +384,105 @@
     "c879beb",
     "6839801"
    ]
+  },
+  {
+   "id": "T022",
+   "phase": "F6",
+   "team": "viewer",
+   "status": "committed",
+   "priority": "high",
+   "title": "Cambios rápidos de legibilidad (puntos 26, 33, 34, 35 y 38)",
+   "scope": "Etiquetas de barra por encima de las flechas, filtros de estado como chips con contador en la barra de herramientas, pestañas renombradas a «Agrupar: Fases | Equipos», etiquetas accesibles en los botones de icono y tamaño y contraste mínimos del texto.",
+   "done_when": "Ninguna flecha tapa un título, los filtros se reconocen como filtros y el texto pequeño cumple WCAG AA.",
+   "source": "mejoras.md",
+   "estimate": {
+    "start": "2026-11-30T13:00:00-03:00",
+    "end": "2026-11-30T17:00:00-03:00"
+   }
+  },
+  {
+   "id": "T023",
+   "phase": "F6",
+   "team": "viewer",
+   "status": "committed",
+   "priority": "high",
+   "title": "Escala «Ajustar» y zoom (punto 25)",
+   "scope": "Nueva escala que calcula la ventana a partir del rango de los entregables visibles, doble clic en una fase para ampliar su rango, Ctrl+rueda para zoom y arrastre para desplazar.",
+   "done_when": "Un proyecto de pocas horas ocupa el ancho del Gantt sin cambiar de escala a mano.",
+   "source": "mejoras.md",
+   "estimate": {
+    "start": "2026-12-01T09:00:00-03:00",
+    "end": "2026-12-01T13:00:00-03:00"
+   }
+  },
+  {
+   "id": "T024",
+   "phase": "F6",
+   "team": "viewer",
+   "status": "committed",
+   "priority": "high",
+   "title": "Barras de fase y marcadores de commit (puntos 28 y 29)",
+   "scope": "Las fases se dibujan como un corchete continuo con relleno de avance. Los entregables de duración menor a unos píxeles muestran un marcador por commit en lugar de una barra mínima.",
+   "done_when": "Las fases se leen como un rango y ningún entregable aparenta durar «1 min».",
+   "source": "mejoras.md",
+   "estimate": {
+    "start": "2026-12-01T14:00:00-03:00",
+    "end": "2026-12-01T18:00:00-03:00"
+   },
+   "depends": [
+    "T023"
+   ]
+  },
+  {
+   "id": "T025",
+   "phase": "F6",
+   "team": "viewer",
+   "status": "committed",
+   "priority": "medium",
+   "title": "Cabecera, KPIs y actividad reciente (puntos 30, 31 y 32)",
+   "scope": "Barra segmentada por fases y siguiente entregable en la cabecera, indicadores visuales en todos los KPIs con estado de proyecto completado, y actividad con chip de entregable, tiempo relativo y enlace al commit.",
+   "done_when": "La cabecera no tiene espacio vacío y cada commit reciente lleva a su entregable.",
+   "source": "mejoras.md",
+   "estimate": {
+    "start": "2026-12-02T09:00:00-03:00",
+    "end": "2026-12-02T13:00:00-03:00"
+   }
+  },
+  {
+   "id": "T026",
+   "phase": "F6",
+   "team": "viewer",
+   "status": "committed",
+   "priority": "medium",
+   "title": "Navegación: dependencias, atajos y columna de títulos (puntos 27, 36 y 37)",
+   "scope": "Resaltar la cadena de dependencias del entregable bajo el cursor o seleccionado, atajos de teclado (/, +, -, T, flechas, E, C) y columna de títulos redimensionable y persistente.",
+   "done_when": "Se puede recorrer el Gantt sin ratón y los títulos largos se leen completos.",
+   "source": "mejoras.md",
+   "estimate": {
+    "start": "2026-12-02T14:00:00-03:00",
+    "end": "2026-12-02T18:00:00-03:00"
+   },
+   "depends": [
+    "T022"
+   ]
+  },
+  {
+   "id": "T027",
+   "phase": "F6",
+   "team": "viewer",
+   "status": "provisional",
+   "priority": "low",
+   "title": "Tema manual, marca y panel de detalle (puntos 39, 40 y 41)",
+   "scope": "Selector de tema claro u oscuro junto al idioma, logotipo en la barra lateral en lugar del nombre repetido y detalle del entregable en un panel lateral en lugar de un modal.",
+   "done_when": "El tema se elige y se recuerda, y el detalle convive con el Gantt.",
+   "source": "mejoras.md",
+   "estimate": {
+    "start": "2026-12-03T09:00:00-03:00",
+    "end": "2026-12-03T18:00:00-03:00"
+   },
+   "depends": [
+    "T024"
+   ]
   }
  ],
  "notes": [
@@ -391,6 +495,11 @@
    "date": "2026-11-30",
    "title": "Revisión de código en mejoras.md",
    "body": "24 hallazgos del análisis de código de la versión 0.1.1, agrupados en la fase F5 (T015-T021). El punto 16, publicación en PyPI, corresponde a T010."
+  },
+  {
+   "date": "2026-11-30",
+   "title": "Revisión de UX del visor",
+   "body": "17 ideas de diseño y UX a partir de una captura del propio roadmap (puntos 25-41 de mejoras.md), agrupadas en la fase F6 (T022-T027)."
   }
  ]
 }
