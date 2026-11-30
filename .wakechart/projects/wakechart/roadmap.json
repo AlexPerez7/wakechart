@@ -370,15 +370,16 @@
    "id": "T021",
    "phase": "F5",
    "team": "ship",
-   "status": "in_progress",
+   "status": "done",
    "priority": null,
    "title": "Tests that run from a clean checkout (items 14, 15)",
    "scope": "tests/ adds src to the path (or AGENTS.md documents pip install -e .); cover mixed timezones, match from/to, explicit hash over rule, bad JSON, multi-project build, ambiguous prefixes.",
    "done_when": "python -m unittest discover -s tests passes without installing the package.",
-   "verification": "Tests run without pip install. Mixed timezones, bad JSON, ambiguous prefixes, validation and multi-project builds are covered (see T019). Pending coverage for match from/to and explicit hash precedence over a matching rule.",
+   "verification": "Tests run without pip install. Mixed timezones, bad JSON, ambiguous prefixes, validation and multi-project builds are covered. test_match_date_bounds_are_inclusive_across_timezones and test_explicit_hash_takes_precedence_over_earlier_match_rule cover the remaining cases. 30 tests passed with one optional Chromium test skipped.",
    "source": "mejoras.md",
    "commits": [
-    "c879beb"
+    "c879beb",
+    "6839801"
    ]
   }
  ],

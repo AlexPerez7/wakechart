@@ -172,7 +172,7 @@ El visor asigna a un entregable el primer tag con fecha posterior a su último c
 
 ### 15. Faltan tests
 
-**Parcial en T021.** Ya hay pruebas de zonas horarias mixtas, JSON mal formado, prefijos ambiguos y build con varios proyectos (T019). Faltan los límites `from`/`to` y la precedencia del hash explícito sobre una regla de coincidencia.
+**Resuelto en T021 (`6839801`).** Las pruebas cubren zonas horarias mixtas, JSON mal formado, prefijos ambiguos, build con varios proyectos, límites `from`/`to` y precedencia del hash explícito.
 
 Zonas horarias mixtas (bug 1), `match` con `from`/`to`, hash explícito que le gana a una regla, JSON mal formado, build con varios proyectos, prefijos ambiguos.
 
