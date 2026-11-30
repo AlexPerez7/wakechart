@@ -227,15 +227,14 @@
    "id": "T012",
    "phase": "F3",
    "team": "core",
-   "status": "provisional",
+   "status": "done",
    "title": "Lectura de archivos TODO y ROADMAP",
    "scope": "Leer listas de ROADMAP.md y TODO.md como posibles entregables para que el agente los confirme.",
    "done_when": "Los elementos pendientes aparecen como sugerencias en Notas.",
-   "verification": "Pruebas unitarias.",
-   "estimate": {
-    "start": "2026-12-14T10:00:00-03:00",
-    "end": "2026-12-18T20:00:00-03:00"
-   }
+   "verification": "Pasaron 31 pruebas con Chromium. test_planning_checklists_refresh_without_changing_roadmap verifica casillas pendientes y completadas, bloques de código, ubicación, actualización con caché y preservación del roadmap. tests/viewer_checks.js verifica la vista Notas en ambos idiomas y el escape del texto.",
+   "commits": [
+    "1866779"
+   ]
   },
   {
    "id": "T013",
