@@ -1,0 +1,59 @@
+(async function checkViewer() {
+  const expect = (condition, message) => {
+    if (!condition) throw new Error(message);
+  };
+  const press = (key, shiftKey = false) => document.activeElement.dispatchEvent(
+    new KeyboardEvent("keydown", { key, shiftKey, bubbles: true, cancelable: true }));
+  try {
+    const modal = document.querySelector("#scrim");
+    expect(!modal.hidden && location.hash === "#T001", "initial deep link");
+    expect(modal.querySelector(".m-tags").textContent.includes("v0.1"), "version from Git");
+    expect(modal.querySelector(".commits").textContent.includes("2026"), "different year shown");
+    expect(!dshort(new Date(2027, 5, 1)).includes("2027"), "current year omitted");
+    press("Escape");
+    expect(modal.hidden && location.hash === "", "Escape clears the deep link");
+    expect(document.querySelector('[data-group="team"]').hidden, "empty Teams tab hidden");
+    expect(document.querySelector('[data-group="phase"]').getAttribute("aria-selected") === "true",
+           "phase tab selected after hiding Teams");
+    document.querySelector("#expandAll").click();
+    const opener = document.querySelector('.item[data-id="T001"] .lab');
+    opener.focus();
+    press("Enter");
+    expect(!modal.hidden && location.hash === "#T001", "opening writes the URL");
+    expect(document.querySelector("#main").inert, "background made inert");
+    const first = modal.querySelector("#mclose");
+    const last = [...modal.querySelectorAll("button, a[href]")].at(-1);
+    expect(last !== first, "multiple dialog controls");
+    expect(document.activeElement === first, "initial dialog focus");
+    press("Tab", true);
+    expect(document.activeElement === last, "Shift+Tab wraps to last control");
+    press("Tab");
+    expect(document.activeElement === first, "Tab wraps to first control");
+    first.click();
+    expect(document.activeElement === opener && !document.querySelector("#main").inert, "focus restored");
+
+    const setItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === "wakechart:bundles") throw new DOMException("test quota", "QuotaExceededError");
+      return setItem.call(this, key, value);
+    };
+    const toast = document.querySelector("#toast");
+    const messageChanged = new Promise(resolve => {
+      const observer = new MutationObserver(() => { observer.disconnect(); resolve(); });
+      observer.observe(toast, { childList: true });
+    });
+    const imported = structuredClone(EMBEDDED);
+    imported.roadmap.project.id = "extra";
+    const transfer = new DataTransfer();
+    transfer.items.add(new File([JSON.stringify(imported)], "extra.json", { type: "application/json" }));
+    const input = document.querySelector("#fileIn");
+    input.files = transfer.files;
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+    await messageChanged;
+    expect(toast.textContent.includes("storage space"), "quota error displayed");
+    expect(document.querySelector("#projSel").value === "embedded", "existing project still selected");
+    document.body.dataset.viewerCheck = "passed";
+  } catch (error) {
+    document.body.dataset.viewerCheck = error.message;
+  }
+})();

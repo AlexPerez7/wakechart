@@ -139,6 +139,39 @@ class WakechartTest(unittest.TestCase):
         self.assertEqual([c["subject"] for c in self.extract_demo()["commits"]][-2:],
                          ["feat: x", "feat: y"])
 
+    def test_releases_use_earliest_tag_containing_all_deliverable_commits(self):
+        run_git(self.repo, "checkout", "-q", "-b", "side")
+        commit(self.repo, "side.txt", "side\n", "work: side", "2026-01-05T10:00:00Z")
+        run_git(self.repo, "tag", "-a", "side-only", "-m", "side", date="2026-01-06T10:00:00Z")
+        run_git(self.repo, "checkout", "-q", "main")
+        commit(self.repo, "main.txt", "main\n", "work: main", "2026-01-04T10:00:00Z")
+        run_git(self.repo, "tag", "-a", "main-only", "-m", "main", date="2026-01-07T10:00:00Z")
+        run_git(self.repo, "merge", "--no-ff", "-m", "Merge side", "side", date="2026-01-08T10:00:00Z")
+        run_git(self.repo, "tag", "-a", "release", "-m", "release", date="2026-01-09T10:00:00Z")
+        commit(self.repo, "next.txt", "next\n", "next: change", "2026-01-10T10:00:00Z")
+        data = self.extract_demo()
+        roadmap = cli.load_json(self.roadmap_path())
+        items = roadmap["deliverables"]
+        items[0]["match"] = {"subject": "^work:"}
+        items.append({"id": "T002", "phase": "F1", "status": "done", "title": "Next",
+                      "match": {"subject": "^next:"}})
+        cli.resolve(roadmap, data, out=lambda _: None)
+        self.assertEqual(items[0]["_version"], "release")
+        self.assertIsNone(items[1]["_version"])
+
+        items[0]["match"]["subject"] = "^work: main$"
+        cli.resolve(roadmap, data, out=lambda _: None)
+        self.assertEqual(items[0]["_version"], "main-only")
+        items[0]["match"]["subject"] = "^work: side$"
+        cli.resolve(roadmap, data, out=lambda _: None)
+        self.assertEqual(items[0]["_version"], "side-only")
+
+        # A second extraction must still use current tags with its commit cache.
+        run_git(self.repo, "tag", "-d", "side-only")
+        data = cli.extract(cli.Workspace(self.ws), "demo", out=lambda _: None)
+        cli.resolve(roadmap, data, out=lambda _: None)
+        self.assertEqual(items[0]["_version"], "release")
+
     def test_non_ascii_path_is_classified(self):
         commit(self.repo, "docs/año.md", "x\n", "docs: year", "2026-03-02T10:00:00+00:00")
         c = self.extract_demo()["commits"][-1]
@@ -436,6 +469,32 @@ class WakechartTest(unittest.TestCase):
         tpl = resources.files("wakechart").joinpath("viewer", "template.html").read_text(encoding="utf-8")
         self.assertEqual(tpl.count("/*__WAKECHART_DATA__*/null"), 1)
         self.assertEqual(len(re.findall(r"<script>", tpl)), 1)
+
+    @unittest.skipUnless(os.environ.get("WAKECHART_TEST_CHROMIUM"), "set WAKECHART_TEST_CHROMIUM to run browser checks")
+    def test_viewer_navigation_storage_and_dates(self):
+        self.extract_demo()
+        ws = cli.Workspace(self.ws)
+        roadmap = cli.load_json(self.roadmap_path())
+        roadmap["project"]["now"] = "2027-06-01T10:00:00Z"
+        roadmap["project"]["repo_url"] = "https://example.invalid/demo"
+        roadmap["teams"] = []
+        cli.save_json(self.roadmap_path(), roadmap)
+        cli.build(ws, "demo", out=lambda _: None)
+        page = self.ws / "dist" / "demo.html"
+        html = page.read_text(encoding="utf-8")
+        setup = """<script>localStorage.setItem("wakechart:group", '"team"');</script>"""
+        html = html.replace("<script>", setup + "<script>", 1)
+        script = Path(__file__).with_name("viewer_checks.js").read_text(encoding="utf-8")
+        page.write_text(html.replace("</body>", f"<script>{script}</script></body>"), encoding="utf-8")
+        result = subprocess.run(
+            [os.environ["WAKECHART_TEST_CHROMIUM"], "--headless", "--disable-gpu", "--disable-background-networking",
+             f"--user-data-dir={self.ws / 'chromium'}", "--virtual-time-budget=1500", "--dump-dom",
+             page.as_uri() + "#T001"],
+            capture_output=True, check=True, timeout=30, encoding="utf-8", errors="replace",
+        )
+        status = re.search(r'<body[^>]*data-viewer-check="([^"]+)"', result.stdout)
+        self.assertIsNotNone(status, result.stderr[-500:])
+        self.assertEqual(status[1], "passed")
 
 
 if __name__ == "__main__":

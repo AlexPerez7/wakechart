@@ -47,6 +47,8 @@ En `project.json`, las reglas de disciplina ignoran mayúsculas y minúsculas. E
 
 `wakechart all --index` crea una portada con enlaces cuando el espacio de trabajo tiene varios proyectos. Usa `wakechart build --json` para obtener todos los commits sin clasificar en JSON por proyecto. Si el proyecto tiene autores que trabajan en paralelo, agrega `"session_scope": "author"` a `roadmap.json` y ejecuta `wakechart all` para reconstruir las sesiones por autor.
 
+El visor asigna al entregable terminado la primera etiqueta de Git que contiene todos sus commits. Puedes indicar la versión directamente con `target_version`. Si tienes un bundle anterior, vuelve a generarlo con `wakechart all` para incorporar la ascendencia de Git.
+
 ## Ejemplo de roadmap
 
 El ejemplo de Spoon-Knife agrupa tres commits reales en dos fases. Las instrucciones generan el visor en un espacio de trabajo separado. [Pasos para probar el ejemplo](README.md#sample-roadmap).

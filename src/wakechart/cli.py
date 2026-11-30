@@ -116,16 +116,43 @@ def classify(path: str, rules: list[dict]) -> str:
     return "Other"
 
 
+def commit_hash(repo: Path, ref: str) -> str | None:
+    r = subprocess.run(["git", "-C", str(repo), "rev-parse", "--verify", "--quiet",
+                        f"{ref}^{{commit}}"], capture_output=True, text=True)
+    return r.stdout.strip() if r.returncode == 0 else None
+
+
 def resolve_ref(repo: Path, ref: str) -> str:
     """A ref must not look like an option; in CI checkouts only origin/<ref> may exist."""
     if not isinstance(ref, str) or not ref or ref.startswith("-"):
         raise WakeError(f"invalid ref {ref!r} in project.json (refs cannot start with '-')")
     for cand in (ref, f"origin/{ref}"):
-        r = subprocess.run(["git", "-C", str(repo), "rev-parse", "--verify", "--quiet",
-                            f"{cand}^{{commit}}"], capture_output=True, text=True)
-        if r.returncode == 0:
+        if commit_hash(repo, cand):
             return cand
     raise WakeError(f"ref {ref!r} not found in {repo} (nor origin/{ref})")
+
+
+def tag_reachability(repo: Path, tags: list[dict], commit_tips: set[str], selected: set[str]) -> dict[str, str]:
+    """Record which tags reach each selected commit in a single ancestry walk."""
+    pending: dict[str, int] = {}
+    for i, tag in enumerate(tags):
+        tip = tag["commit"]
+        if tip in commit_tips:
+            pending[tip] = pending.get(tip, 0) | (1 << i)
+    if not pending:
+        return {}
+    history = git(repo, "log", "--topo-order", "--no-patch", "--stdin", f"--format=%H{FS}%P", "--",
+                  stdin="\n".join(pending) + "\n")
+    contained = {}
+    # Topological order puts every child before its parents, even with skewed dates.
+    for line in history.splitlines():
+        h, parents = line.split(FS)
+        mask = pending.pop(h)
+        if h in selected:
+            contained[h] = format(mask, "x")
+        for parent in parents.split():
+            pending[parent] = pending.get(parent, 0) | mask
+    return contained
 
 
 def extract(ws: Workspace, pid: str, out=print) -> dict:
@@ -189,10 +216,20 @@ def extract(ws: Workspace, pid: str, out=print) -> dict:
     commits = [known[h] for h in reversed(hashes or list(fresh))]
     commits.sort(key=lambda c: parse(c["date"]))  # stable: compares the instant, not the text
 
-    tags = []
-    tag_fmt = FS.join(["%(refname:short)", "%(creatordate:iso-strict)", "%(*objectname)", "%(objectname)"])
+    tags, commit_tips = [], set()
+    tag_fmt = FS.join(["%(refname:lstrip=2)", "%(creatordate:iso-strict)", "%(*objectname)",
+                       "%(objectname)", "%(*objecttype)", "%(objecttype)"])
     for line in git(repo, "tag", f"--format={tag_fmt}").splitlines():
-        name, date, peeled, obj = line.split(FS)
+        name, date, peeled, obj, peeled_type, obj_type = line.split(FS)
+        if peeled_type == "tag":
+            # Nested tags can ultimately point at trees or blobs as well.
+            target = commit_hash(repo, f"refs/tags/{name}")
+            if target:
+                peeled, peeled_type = target, "commit"
+        if not date:
+            continue  # Lightweight tags on trees or blobs have no creation date.
+        if (peeled_type or obj_type) == "commit":
+            commit_tips.add(peeled or obj)
         tags.append({"name": name, "date": date, "commit": peeled or obj})
     tags.sort(key=lambda t: parse(t["date"]))
 
@@ -214,6 +251,7 @@ def extract(ws: Workspace, pid: str, out=print) -> dict:
         "dirty_files": len(git(repo, "status", "--porcelain").splitlines()),
         "branches": branches,
         "tags": tags,
+        "tag_reachability": tag_reachability(repo, tags, commit_tips, {c["hash"] for c in commits}),
         "commits": commits,
     }
     save_json(gj, data)
@@ -405,6 +443,14 @@ def resolve(roadmap: dict, gitdata: dict, out=print) -> dict:
 
     for it in items:
         cs = per_item.get(it["id"], [])
+        it.pop("_version", None)
+        if cs and it["status"] == "done" and "tag_reachability" in gitdata:
+            reach = gitdata["tag_reachability"]
+            common = int(reach.get(cs[0]["hash"], "0"), 16)
+            for c in cs[1:]:
+                common &= int(reach.get(c["hash"], "0"), 16)
+            # Tags were indexed by date; the lowest common bit is the first release.
+            it["_version"] = gitdata["tags"][(common & -common).bit_length() - 1]["name"] if common else None
         it["_commits"] = [{"hash": c["short"], "date": c["date"], "subject": c["subject"],
                            "author": c.get("author"), "start": span[c["hash"]][0].isoformat(),
                            "disciplines": c["disciplines"]} for c in cs]

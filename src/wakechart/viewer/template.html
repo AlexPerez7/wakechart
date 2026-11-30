@@ -328,6 +328,7 @@ const I18N = {
     unclassified: "Unclassified commits", allClassified: "Every commit belongs to a deliverable. New commits that match no rule show up here for the agent to classify.",
     date: "Date", subject: "Subject", copied: w => `${w} copied`, copyFail: "Could not copy", imported: n => `Bundle imported: ${n}`,
     importFail: m => `Could not import: ${m}`, notBundle: "not a wakechart bundle", embedded: "embedded", importedTag: "imported",
+    importStorage: "Could not save the project. Check the browser's storage space or permissions.",
     noData: "No data. Build a roadmap with “wakechart all <id>” or import a bundle.", made: "Made with",
     months: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
     days: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
@@ -366,6 +367,7 @@ const I18N = {
     unclassified: "Commits sin clasificar", allClassified: "Todos los commits están asignados a un entregable. Los commits nuevos que no casen con ninguna regla aparecerán aquí para que el agente los clasifique.",
     date: "Fecha", subject: "Asunto", copied: w => `${w} copiado`, copyFail: "No se pudo copiar", imported: n => `Bundle importado: ${n}`,
     importFail: m => `No se pudo importar: ${m}`, notBundle: "no es un bundle de wakechart", embedded: "incrustado", importedTag: "importado",
+    importStorage: "No se pudo guardar el proyecto. Revisa el espacio o los permisos de almacenamiento del navegador.",
     noData: "No hay datos. Genera un roadmap con «wakechart all <id>» o importa un bundle.", made: "Hecho con",
     months: ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic"],
     days: ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"],
@@ -380,11 +382,15 @@ const SCALES = [
   { id: "1m", win: 30 * 864e5, tick: 864e5, lab: 2 * 864e5 }
 ];
 const STATUSES = ["done", "in_progress", "committed", "provisional"];
+const UNRELEASED = Symbol("unreleased");
 
 /* ---------- storage (best effort: may be unavailable) ---------- */
 const store = {
   get(k, d) { try { const v = localStorage.getItem("wakechart:" + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
-  set(k, v) { try { localStorage.setItem("wakechart:" + k, JSON.stringify(v)); } catch {} }
+  set(k, v) {
+    try { localStorage.setItem("wakechart:" + k, JSON.stringify(v)); return true; }
+    catch { return false; }
+  }
 };
 
 /* ---------- helpers ---------- */
@@ -395,8 +401,11 @@ const T = d => new Date(d).getTime();
 const pad = n => String(n).padStart(2, "0");
 let L = I18N.en;
 const hm = t => { const d = new Date(t); return pad(d.getHours()) + ":" + pad(d.getMinutes()); };
-const dshort = t => { const d = new Date(t); return d.getDate() + " " + L.months[d.getMonth()]; };
-const dlong = t => { const d = new Date(t); return L.days[d.getDay()] + ", " + d.getDate() + " " + L.months[d.getMonth()]; };
+const dshort = t => {
+  const d = new Date(t), year = d.getFullYear();
+  return d.getDate() + " " + L.months[d.getMonth()] + (year !== new Date(now).getFullYear() ? " " + year : "");
+};
+const dlong = t => L.days[new Date(t).getDay()] + ", " + dshort(t);
 const dfull = t => dshort(t) + ", " + hm(t);
 function dur(ms) {
   const m = Math.round(ms / 6e4);
@@ -427,15 +436,11 @@ function load(bundle) {
       }
     } else if (d._dates?.kind === "estimate") segs.push([T(d._dates.start), T(d._dates.end)]);
     const active = segs.reduce((a, s) => a + s[1] - s[0], 0);
-    let version = d.target_version || null;
-    if (!version && d.status === "done" && d._dates?.last_commit) {
-      const lc = T(d._dates.last_commit);
-      version = tags.find(t => t.t >= lc - 1000)?.name || "__unreleased";
-    }
+    const version = d.target_version || (d._version === null ? UNRELEASED : d._version);
     const lines = Object.values(d._lines || {}).reduce((a, [p, m]) => [a[0] + p, a[1] + m], [0, 0]);
     return { ...d, segs, active, version, lines, start: segs[0]?.[0], end: segs[segs.length - 1]?.[1] };
   });
-  byId = Object.fromEntries(items.map(i => [i.id, i]));
+  byId = new Map(items.map(i => [i.id, i]));
   const all = items.flatMap(i => i.segs.flat()).concat([now]);
   const lo = new Date(Math.min(...all)); lo.setHours(0, 0, 0, 0); lo.setDate(lo.getDate() - 1);
   const hi = new Date(Math.max(...all)); hi.setHours(0, 0, 0, 0); hi.setDate(hi.getDate() + 3);
@@ -576,16 +581,28 @@ function scrollToNow(smooth) {
 
 function renderToolbar() {
   $("#scales").innerHTML = SCALES.map(s => `<button class="btn ${s.id === ui.scale ? "on" : ""}" data-scale="${s.id}">${L.scale[s.id]}</button>`).join("");
-  $("#teamSel").setAttribute("aria-label", L.tTeams);
-  $("#teamSel").innerHTML = `<option value="">${L.allTeams}</option>` + (R.teams || []).map(t => `<option value="${esc(t.id)}" ${t.id === ui.team ? "selected" : ""}>${esc(t.name)}</option>`).join("");
+  const teams = (R.teams || []).filter(t => items.some(i => i.team === t.id));
+  const teamSelect = $("#teamSel");
+  if (!teams.length) ui.group = "phase";
+  if (!teams.some(t => t.id === ui.team)) ui.team = "";
+  teamSelect.hidden = !teams.length;
+  $('.tabs button[data-group="team"]').hidden = !teams.length;
+  teamSelect.setAttribute("aria-label", L.tTeams);
+  teamSelect.innerHTML = `<option value="">${L.allTeams}</option>` + teams.map(t => `<option value="${esc(t.id)}" ${t.id === ui.team ? "selected" : ""}>${esc(t.name)}</option>`).join("");
   document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.group === ui.group));
   $("#legend").innerHTML = STATUSES.map(k => `<button data-status="${k}" aria-pressed="${ui.statuses.has(k)}" title="${L.toggle}"><i class="lg ${k}"></i>${L.status[k]}</button>`).join("") +
     `<span style="display:inline-flex;align-items:center"><i class="lg nowmark"></i>${L.now} · ${dfull(now)}</span>`;
 }
 
 /* ---------- modal ---------- */
-function openItem(id) {
-  const it = byId[id]; if (!it) return;
+let modalOpener;
+function setItemHash(id) {
+  const url = new URL(location.href);
+  url.hash = id == null ? "" : encodeURIComponent(id);
+  if (url.href !== location.href) history.replaceState(history.state, "", url);
+}
+function openItem(id, opener = document.activeElement) {
+  const it = byId.get(id); if (!it) return;
   const ph = R.phases.find(p => p.id === it.phase);
   const team = (R.teams || []).find(t => t.id === it.team);
   const kind = it._dates?.kind || "unknown";
@@ -595,8 +612,9 @@ function openItem(id) {
   const deps = (it.depends || []).map(d => `<button class="dep" data-open="${esc(d)}">${esc(d)}</button>`).join("") || "—";
   const blocks = items.filter(o => (o.depends || []).includes(id)).map(o => `<button class="dep" data-open="${esc(o.id)}">${esc(o.id)}</button>`).join("") || "—";
   const commits = (it._commits || []).slice().reverse().map(c => `<li>${repo ? `<a href="${esc(repo)}/commit/${esc(c.hash)}" target="_blank" rel="noopener">${esc(c.hash)}</a>` : `<span class="mono">${esc(c.hash)}</span>`}<span class="d">${dfull(T(c.date))}</span>${esc(c.subject)}</li>`).join("");
-  const version = it.version === "__unreleased" ? L.unreleased : it.version;
+  const version = it.version === UNRELEASED ? L.unreleased : it.version;
   const s = $("#scrim");
+  if (s.hidden) modalOpener = opener;
   s.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="mt">
     <div class="m-head"><h2 id="mt"><span class="mono">${esc(it.id)}</span>${esc(it.title)}</h2><button class="x" id="mclose" aria-label="${L.close}">×</button></div>
     <div class="m-tags"><span class="chip ${it.status}">${it.status === "done" ? "✓ " : ""}${L.statusShort[it.status]}</span><span>${L.phase} ${R.phases.indexOf(ph) + 1} · ${esc(ph?.name)}</span>${team ? `<span>${esc(team.name)}</span>` : ""}${version ? `<span class="mono">${esc(version)}</span>` : ""}${it.priority ? `<span>${esc(L.priority[it.priority] || it.priority)}</span>` : ""}</div>
@@ -622,10 +640,21 @@ function openItem(id) {
       </section>
     </div></div>`;
   s.hidden = false;
+  $("#main").inert = $(".rail").inert = true;
+  setItemHash(id);
   drawArt($("#art"), it);
   $("#mclose").focus();
 }
-function closeModal() { $("#scrim").hidden = true; $("#scrim").innerHTML = ""; }
+function closeModal(clearHash = true) {
+  const s = $("#scrim");
+  if (s.hidden) return;
+  s.hidden = true; s.innerHTML = "";
+  $("#main").inert = $(".rail").inert = false;
+  if (clearHash) setItemHash(null);
+  if (modalOpener?.isConnected) modalOpener.focus();
+  if (document.activeElement === document.body) $('.rail button[aria-current="true"]')?.focus();
+  modalOpener = null;
+}
 
 function drawArt(cv, it) {
   const r = cv.getBoundingClientRect(), dpr = devicePixelRatio || 1;
@@ -651,17 +680,20 @@ function drawArt(cv, it) {
 /* ---------- versions ---------- */
 const idList = its => `<ul>${its.map(i => `<li><button class="id" data-open="${esc(i.id)}">${esc(i.id)}</button><span>${esc(i.title)}</span></li>`).join("")}</ul>`;
 function renderVersions() {
-  const byV = {};
-  for (const it of items) (byV[it.version || "__none"] = byV[it.version || "__none"] || []).push(it);
+  const byV = new Map();
+  for (const it of items) {
+    if (!byV.has(it.version)) byV.set(it.version, []);
+    byV.get(it.version).push(it);
+  }
   const repo = safeUrl(R.project.repo_url).replace(/\/$/, "");
   const cards = tags.slice().reverse().map(t => {
-    const its = byV[t.name] || [];
+    const its = byV.get(t.name) || [];
     const ln = its.reduce((a, i) => [a[0] + i.lines[0], a[1] + i.lines[1]], [0, 0]);
     return `<article class="card"><h3>${esc(t.name)}<small>${dfull(t.t)}</small></h3>
       <p class="meta"><span>${L.closed(its.length)}</span>${its.length ? `<span class="pm num"><span class="p">+${ln[0]}</span><span class="m">−${ln[1]}</span></span>` : ""}${repo ? `<a href="${esc(repo)}/releases/tag/${encodeURIComponent(t.name)}" target="_blank" rel="noopener">${L.release}</a>` : ""}</p>
       ${its.length ? idList(its) : `<p class="meta">${L.noneAtTag}</p>`}</article>`;
   });
-  const open = items.filter(i => i.status !== "done"), unrel = byV.__unreleased || [];
+  const open = items.filter(i => i.status !== "done"), unrel = byV.get(UNRELEASED) || [];
   $("#view-versions").innerHTML = `<h2 class="h-label">${L.vHead}</h2><div class="cards">
     ${open.length ? `<article class="card future"><h3>${L.next_}<small>${L.estimated}</small></h3><p class="meta">${L.open(open.length)}</p>${idList(open)}</article>` : ""}
     ${unrel.length ? `<article class="card"><h3>${L.unreleased}<small>${esc(tags.length ? L.after(tags.at(-1).name) : "")}</small></h3>${idList(unrel)}</article>` : ""}
@@ -735,6 +767,7 @@ function renderAll() {
   setView(ui.view);
 }
 function boot(bundle, key) {
+  closeModal();
   load(bundle); store.set("current", key);
   ui.open = new Set(store.get("open:" + R.project.id, null) || R.phases.filter(p => items.some(i => i.phase === p.id && i.status !== "done")).slice(0, 2).map(p => p.id));
   setLang(store.get("lang", null) || R.project.lang || ((navigator.language || "en").startsWith("es") ? "es" : "en"));
@@ -746,16 +779,16 @@ function boot(bundle, key) {
 document.addEventListener("click", e => {
   const t = e.target.closest("button, .bar, .lab, [data-open]");
   if (!t) { if (e.target === $("#scrim")) closeModal(); return; }
-  if (t.dataset.open) return openItem(t.dataset.open);
+  if (t.dataset.open) return openItem(t.dataset.open, t);
   if (t.dataset.view) return setView(t.dataset.view);
   if (t.dataset.scale) { ui.scale = t.dataset.scale; persist(); renderToolbar(); return renderGantt(true); }
   if (t.dataset.group && t.matches(".tabs button")) { ui.group = t.dataset.group; persist(); renderToolbar(); return renderGantt(true); }
   if (t.dataset.status) { ui.statuses.has(t.dataset.status) ? ui.statuses.delete(t.dataset.status) : ui.statuses.add(t.dataset.status); persist(); renderToolbar(); return renderGantt(true); }
-  if (t.classList.contains("bar")) return openItem(t.dataset.id);
+  if (t.classList.contains("bar")) return openItem(t.dataset.id, $(".lab", t.closest(".grow-r")));
   if (t.classList.contains("lab")) {
     const row = t.parentElement;
     if (row.classList.contains("phase")) { const id = row.dataset.group; ui.open.has(id) ? ui.open.delete(id) : ui.open.add(id); persist(); renderGantt(true); }
-    else if (row.dataset.id) openItem(row.dataset.id);
+    else if (row.dataset.id) openItem(row.dataset.id, t);
     return;
   }
   switch (t.id) {
@@ -772,7 +805,18 @@ document.addEventListener("click", e => {
   }
 });
 document.addEventListener("keydown", e => {
-  if (e.key === "Escape" && !$("#scrim").hidden) closeModal();
+  const s = $("#scrim");
+  if (!s.hidden) {
+    if (e.key === "Escape") { e.preventDefault(); closeModal(); }
+    if (e.key === "Tab") {
+      const stops = [...s.querySelectorAll("button, a[href]")];
+      const first = stops[0], last = stops.at(-1), active = document.activeElement;
+      if (!s.contains(active) || active === (e.shiftKey ? first : last)) {
+        e.preventDefault(); (e.shiftKey ? last : first).focus();
+      }
+    }
+    return;
+  }
   if ((e.key === "Enter" || e.key === " ") && e.target.classList?.contains("lab")) { e.preventDefault(); e.target.click(); }
 });
 document.addEventListener("change", e => {
@@ -785,7 +829,8 @@ document.addEventListener("change", e => {
       const b = JSON.parse(txt);
       if (!b.roadmap?.deliverables || !b.roadmap?.phases) throw new Error(L.notBundle);
       const key = "p:" + b.roadmap.project.id;
-      const saved = store.get("bundles", {}); saved[key] = b; store.set("bundles", saved);
+      const saved = store.get("bundles", {}); saved[key] = b;
+      if (!store.set("bundles", saved)) return toast(L.importStorage);
       boot(b, key); toast(L.imported(b.roadmap.project.name));
     }).catch(err => toast(L.importFail(err.message))).finally(() => el.value = "");
   }
@@ -802,7 +847,12 @@ addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if 
   const p = list.find(p => p.key === store.get("current", "embedded")) || list[0];
   if (!p) { setLang(store.get("lang", null) || "en"); $("#main").innerHTML = `<div class="empty">${esc(L.noData)}</div>`; return; }
   boot(p.b, p.key);
-  const fromHash = () => { const id = decodeURIComponent(location.hash.slice(1)); if (byId[id]) openItem(id); };
+  const fromHash = () => {
+    let id;
+    try { id = decodeURIComponent(location.hash.slice(1)); } catch {}
+    if (byId.has(id)) openItem(id);
+    else closeModal(false);
+  };
   addEventListener("hashchange", fromHash); fromHash();
 })();
 </script>
