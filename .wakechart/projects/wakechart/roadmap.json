@@ -337,17 +337,16 @@
    "id": "T019",
    "phase": "F5",
    "team": "core",
-   "status": "provisional",
+   "status": "done",
    "priority": null,
    "title": "Workspace index, machine-readable output, per-author sessions (items 9, 10, 11)",
-   "scope": "index.html listing all projects; build --json / unclassified command; session_scope: author.",
+   "scope": "With --index, index.html links to every project; build and all support --json; session_scope can group sessions by author.",
    "done_when": "Pages root works with several projects; an agent can read unclassified commits as JSON.",
-   "verification": "Tests plus a Pages build of a two-project workspace.",
+   "verification": "tests/test_cli.py: test_multi_project_pages_index, test_json_build_reports_every_unclassified_commit_in_strict_mode, test_author_sessions_keep_same_name_authors_separate. All 26 tests passed. A local build with the Pages action flags served the root and both roadmaps over HTTP 200; Chromium showed the per-author explanation in both languages.",
    "source": "mejoras.md",
-   "estimate": {
-    "start": "2026-12-09T10:00:00-03:00",
-    "end": "2026-12-11T20:00:00-03:00"
-   }
+   "commits": [
+    "8c3d63d"
+   ]
   },
   {
    "id": "T020",
@@ -377,7 +376,7 @@
    "title": "Tests that run from a clean checkout (items 14, 15)",
    "scope": "tests/ adds src to the path (or AGENTS.md documents pip install -e .); cover mixed timezones, match from/to, explicit hash over rule, bad JSON, multi-project build, ambiguous prefixes.",
    "done_when": "python -m unittest discover -s tests passes without installing the package.",
-   "verification": "Done: tests run without pip install; bad JSON, ambiguous prefixes and validation covered. Pending: match from/to, explicit hash over rule, multi-project build.",
+   "verification": "Tests run without pip install. Mixed timezones, bad JSON, ambiguous prefixes, validation and multi-project builds are covered (see T019). Pending coverage for match from/to and explicit hash precedence over a matching rule.",
    "source": "mejoras.md",
    "commits": [
     "c879beb"

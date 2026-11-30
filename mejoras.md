@@ -116,21 +116,21 @@ No revisa: patrón de ID `T###`, IDs de fase duplicados, `priority`, fechas de `
 
 ### 9. Workspace con varios proyectos: sin `index.html` en Pages
 
-**Pendiente en T019.**
+**Resuelto en T019 (`8c3d63d`).** Con `--index`, la portada enlaza todos los proyectos. Se verificaron la raíz y los dos enlaces por HTTP en una compilación local con las opciones de Pages.
 
 `--index` se ignora si hay más de un proyecto (`a.index and len(ids) == 1`), así que la Action deja `_site/` sin `index.html` y la raíz da 404.
 **Arreglo:** generar un índice que enlace los proyectos.
 
 ### 10. Salida legible por máquina para agentes
 
-**Pendiente en T019.**
+**Resuelto en T019 (`8c3d63d`).** `build --json` y `all --json` entregan la lista completa de commits sin clasificar por proyecto, incluso cuando `--strict` devuelve un error.
 
 Los agentes parsean texto y solo ven 20 commits sin clasificar.
 **Arreglo:** `wakechart build --json` o un comando `unclassified <id>`.
 
 ### 11. Sesiones globales, no por autor
 
-**Pendiente en T019.**
+**Resuelto en T019 (`8c3d63d`).** `"session_scope": "author"` calcula las sesiones por autor. La prueba distingue dos autores con el mismo nombre.
 
 Con dos personas trabajando en paralelo, la barra de una arranca en el commit de la otra.
 **Arreglo:** opción `session_scope: "author"`.
@@ -172,7 +172,7 @@ El visor asigna a un entregable el primer tag con fecha posterior a su último c
 
 ### 15. Faltan tests
 
-**Parcial en T021.** Ya hay pruebas de zonas horarias mixtas, JSON mal formado y prefijos ambiguos. Faltan los límites `from`/`to`, la precedencia del hash explícito sobre una regla de coincidencia y el build con varios proyectos.
+**Parcial en T021.** Ya hay pruebas de zonas horarias mixtas, JSON mal formado, prefijos ambiguos y build con varios proyectos (T019). Faltan los límites `from`/`to` y la precedencia del hash explícito sobre una regla de coincidencia.
 
 Zonas horarias mixtas (bug 1), `match` con `from`/`to`, hash explícito que le gana a una regla, JSON mal formado, build con varios proyectos, prefijos ambiguos.
 
