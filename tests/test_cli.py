@@ -626,7 +626,7 @@ class WakechartTest(unittest.TestCase):
         page.write_text(html.replace("</body>", f"<script>{script}</script></body>"), encoding="utf-8")
         result = subprocess.run(
             [os.environ["WAKECHART_TEST_CHROMIUM"], "--headless", "--disable-gpu", "--disable-background-networking",
-             f"--user-data-dir={self.ws / 'chromium'}", "--virtual-time-budget=1500", "--dump-dom",
+             f"--user-data-dir={self.ws / 'chromium'}", "--window-size=1400,900", "--virtual-time-budget=1500", "--dump-dom",
              page.as_uri() + "#T001"],
             capture_output=True, check=True, timeout=30, encoding="utf-8", errors="replace",
         )

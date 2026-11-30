@@ -26,10 +26,11 @@
   --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
   --f-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
   --labw: 300px;
+  --dw: min(560px, 42vw);
   --rowh: 31px;
 }
 @media (prefers-color-scheme: light) {
-  :root {
+  :root:not([data-theme="dark"]) {
     color-scheme: light;
     --bg: #f1f5f8; --panel: #ffffff; --panel-2: #eaf2f7;
     --row-alt: #f6f9fb; --line: #d6e2e9; --line-2: #b7cbd8;
@@ -38,6 +39,14 @@
     --live: #bd3d10; --prov: #536d7e; --plus: #176f47; --minus: #a63535;
   }
 }
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --bg: #f1f5f8; --panel: #ffffff; --panel-2: #eaf2f7;
+    --row-alt: #f6f9fb; --line: #d6e2e9; --line-2: #b7cbd8;
+    --fg: #172e3e; --muted: #405c6e; --dim: #587487;
+    --accent: #17668f; --accent-ink: #ffffff; --done: #176f9b;
+    --live: #bd3d10; --prov: #536d7e; --plus: #176f47; --minus: #a63535;
+  }
 * { box-sizing: border-box; }
 html, body { height: 100%; }
 body { background: var(--bg); color: var(--fg); font: 14px/1.45 var(--f-body); display: flex; min-height: 100%; }
@@ -54,7 +63,8 @@ a { color: var(--accent); }
   display: flex; flex-direction: column; align-items: stretch; position: sticky; top: 0; height: 100vh;
   padding-left: env(safe-area-inset-left, 0px);
 }
-.brand { font: 700 13px var(--f-display); letter-spacing: .14em; text-align: center; padding: 18px 4px 6px; overflow: hidden; text-overflow: ellipsis; }
+.brand { text-align: center; padding: 18px 4px 6px; }
+.brand .logo { display: inline-grid; place-items: center; min-width: 42px; height: 42px; padding: 0 6px; border: 2px solid var(--accent); color: var(--accent); font: 700 22px/1 var(--f-display); letter-spacing: .06em; }
 .brand::after { content: ""; display: block; width: 22px; height: 2px; background: var(--live); margin: 6px auto 0; }
 .rail nav { display: flex; flex-direction: column; margin-top: 18px; }
 .rail button {
@@ -186,6 +196,7 @@ select.btn { text-transform: none; letter-spacing: 0; font: 13px var(--f-body); 
 .dependency { fill: none; stroke: #7394ad; stroke-width: 1.5; opacity: .55; transition: opacity .12s; }
 .dependency.critical { opacity: .95; }
 .focusing .dependency { opacity: .12; } .focusing .dependency.hl { opacity: 1; stroke-width: 2.5; }
+.grow-r.item.selected .lab { box-shadow: inset 3px 0 var(--accent); }
 .grow-r.item.dim .track, .grow-r.item.dim .lab > * { opacity: .35; }
 .resizer { position: absolute; top: 0; bottom: 0; right: -4px; width: 9px; cursor: col-resize; z-index: 7; }
 .resizer::after { content: ""; position: absolute; top: 25%; bottom: 25%; left: 4px; width: 1px; background: var(--dim); }
@@ -233,17 +244,18 @@ table.t td { padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-al
 .toast { position: fixed; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); background: var(--accent); color: var(--accent-ink); padding: 8px 14px; font-weight: 600; z-index: 50; }
 
 /* modal */
-.scrim { position: fixed; inset: 0; background: rgba(2, 7, 12, .72); z-index: 40; display: flex; align-items: flex-start; justify-content: center; padding: max(24px, env(safe-area-inset-top, 0px)) 16px 24px; overflow-y: auto; }
-.modal { width: min(1000px, 100%); background: var(--panel); border: 1px solid var(--line-2); }
-.m-head { display: flex; gap: 14px; align-items: flex-start; padding: 20px 22px 14px; border-bottom: 1px solid var(--line); }
-.m-head h2 { margin: 0; font: 700 28px/1.1 var(--f-display); letter-spacing: .02em; flex: 1; min-width: 0; text-wrap: balance; }
+.drawer { position: fixed; top: 0; right: 0; bottom: 0; width: var(--dw); z-index: 40; overflow-y: auto; overscroll-behavior: contain; background: var(--panel); border-left: 1px solid var(--line-2); box-shadow: -10px 0 28px rgba(2, 7, 12, .35); }
+.dpanel { min-height: 100%; }
+body.drawer-open main { padding-right: calc(var(--dw) + 20px); }
+.m-head { position: sticky; top: 0; z-index: 2; background: var(--panel); display: flex; gap: 14px; align-items: flex-start; padding: 18px 22px 14px; border-bottom: 1px solid var(--line); }
+.m-head h2 { margin: 0; font: 700 24px/1.15 var(--f-display); letter-spacing: .02em; flex: 1; min-width: 0; text-wrap: balance; }
 .m-head h2 .mono { font-size: 18px; color: var(--muted); margin-right: 10px; font-weight: 400; }
 .m-tags { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; padding: 12px 22px; color: var(--muted); border-bottom: 1px solid var(--line); }
 .chip { font: 700 12px var(--f-display); letter-spacing: .1em; text-transform: uppercase; padding: 3px 9px; border: 1px solid var(--done); color: var(--done); }
 .chip.in_progress { border-color: var(--live); color: var(--live); } .chip.provisional { border-color: var(--prov); color: var(--prov); border-style: dashed; }
 .chip.committed { border-style: dashed; }
 .x { background: none; border: 1px solid var(--line-2); width: 34px; height: 34px; color: var(--muted); font-size: 18px; flex: none; }
-.m-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px; padding: 18px 22px 22px; }
+.m-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; padding: 18px 22px 22px; }
 .m-body section { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .m-body h4 { margin: 0 0 4px; font: 600 12px var(--f-display); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
 .m-body p { margin: 0; }
@@ -262,6 +274,8 @@ table.t td { padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-al
 .commits .d { color: var(--muted); font-family: var(--f-mono); font-size: 12px; margin: 0 6px; }
 
 @media (max-width: 900px) {
+  :root { --dw: 100vw; }
+  body.drawer-open main { padding-right: max(24px, env(safe-area-inset-right, 0px)); }
   .top { grid-template-columns: minmax(0, 1fr); }
   .m-body { grid-template-columns: minmax(0, 1fr); }
 }
@@ -270,7 +284,7 @@ table.t td { padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-al
   .resizer, .keys { display: none; }
   body { flex-direction: column; }
   .rail { width: 100%; height: auto; position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; flex-direction: row; align-items: center; border-right: 0; border-bottom: 1px solid var(--line); padding: 0 max(8px, env(safe-area-inset-right, 0px)) 0 max(8px, env(safe-area-inset-left, 0px)); }
-  .brand { padding: 0 8px; max-width: 90px; } .brand::after { display: none; }
+  .brand { padding: 0 8px; } .brand .logo { min-width: 32px; height: 32px; font-size: 17px; } .brand::after { display: none; }
   .rail nav { flex-direction: row; margin: 0; }
   .rail nav:first-of-type { flex: 1; }
   .rail button { padding: 8px 8px; border-left: 0; border-bottom: 2px solid transparent; flex-direction: row; }
@@ -290,20 +304,27 @@ table.t td { padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-al
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
 @media (prefers-color-scheme: light) {
-  .rail button[aria-current="true"] { background: #dcecf5; }
-  .lab:hover .name { color: var(--accent); }
-  .kind.reconstructed { color: #385e74; }
-  .art span { color: #d9e4ef; }
-  .dependency { stroke: #456b83; }
-  .dependency.critical { stroke: #a54a00; }
-  .bar.critical { outline-color: #a54a00; }
+  :root:not([data-theme="dark"]) .rail button[aria-current="true"] { background: #dcecf5; }
+  :root:not([data-theme="dark"]) .lab:hover .name { color: var(--accent); }
+  :root:not([data-theme="dark"]) .kind.reconstructed { color: #385e74; }
+  :root:not([data-theme="dark"]) .art span { color: #d9e4ef; }
+  :root:not([data-theme="dark"]) .dependency { stroke: #456b83; }
+  :root:not([data-theme="dark"]) .dependency.critical { stroke: #a54a00; }
+  :root:not([data-theme="dark"]) .bar.critical { outline-color: #a54a00; }
 }
+  :root[data-theme="light"] .rail button[aria-current="true"] { background: #dcecf5; }
+  :root[data-theme="light"] .lab:hover .name { color: var(--accent); }
+  :root[data-theme="light"] .kind.reconstructed { color: #385e74; }
+  :root[data-theme="light"] .art span { color: #d9e4ef; }
+  :root[data-theme="light"] .dependency { stroke: #456b83; }
+  :root[data-theme="light"] .dependency.critical { stroke: #a54a00; }
+  :root[data-theme="light"] .bar.critical { outline-color: #a54a00; }
 .print-summary { display: none; }
 @media print {
   @page { margin: 14mm; }
   html, body { height: auto; background: white; color: #172e3e; }
   body { display: block; font: 10pt/1.35 sans-serif; }
-  .rail, #main, #scrim, #toast, #fileIn { display: none !important; }
+  .rail, #main, #drawer, #toast, #fileIn { display: none !important; }
   .print-summary { display: block; }
   .print-summary h1 { margin: 0 0 4mm; font-size: 19pt; }
   .print-summary h2 { margin: 6mm 0 2mm; font-size: 12pt; }
@@ -323,6 +344,7 @@ table.t td { padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-al
   <div class="spacer"></div>
   <nav>
     <button data-view="notes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4" y="4" width="16" height="16"/><path d="M12 8v5M12 16v.5"/></svg><span class="lbl" data-t="vNotes"></span></button>
+    <button class="lang" id="themeBtn"></button>
     <button class="lang" id="langBtn" title="Language / Idioma">EN · ES</button>
   </nav>
 </aside>
@@ -368,7 +390,7 @@ table.t td { padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-al
 </main>
 
 <section class="print-summary" id="print-summary"></section>
-<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" hidden></aside>
 <div class="toast" id="toast" hidden></div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 
@@ -420,6 +442,7 @@ const I18N = {
     nextUp: "Next up", complete: "Project complete", phaseProgress: "Phase progress", perDay: "Commits per day", statusMix: "Deliverables by status",
     justNow: "just now", agoMin: n => `${n} min ago`, agoH: n => `${n} h ago`, agoD: n => `${n} d ago`,
     shortcuts: "Shortcuts: / search · + − zoom · T now · ← → pan · E C expand/collapse", resizeCol: "Resize the title column",
+    theme: { auto: "Auto", light: "Light", dark: "Dark" }, themeTitle: n => `Theme: ${n} (click to change)`,
     fitHelp: "Fit the visible deliverables. Ctrl+wheel zooms, drag to pan, double-click a phase to zoom to it."
   },
   es: {
@@ -466,6 +489,7 @@ const I18N = {
     nextUp: "Siguiente", complete: "Proyecto completado", phaseProgress: "Avance por fase", perDay: "Commits por día", statusMix: "Entregables por estado",
     justNow: "ahora", agoMin: n => `hace ${n} min`, agoH: n => `hace ${n} h`, agoD: n => `hace ${n} d`,
     shortcuts: "Atajos: / buscar · + − zoom · T ahora · ← → desplazar · E C expandir/contraer", resizeCol: "Cambiar el ancho de la columna de títulos",
+    theme: { auto: "Auto", light: "Claro", dark: "Oscuro" }, themeTitle: n => `Tema: ${n} (clic para cambiar)`,
     fitHelp: "Ajusta a los entregables visibles. Ctrl+rueda hace zoom, arrastra para desplazar y doble clic en una fase la amplía."
   }
 };
@@ -591,7 +615,7 @@ const ui = {
   view: store.get("view", "track"),
   group: store.get("group", "phase"),
   scale: store.get("scale", "fit"),
-  focus: null,
+  focus: null, selected: null, overlay: undefined, theme: store.get("theme", "auto"),
   open: null,
   statuses: new Set(store.get("statuses", STATUSES)),
   team: "", q: "", lang: null
@@ -600,6 +624,14 @@ function persist() {
   store.set("view", ui.view); store.set("group", ui.group); store.set("scale", ui.scale);
   store.set("open:" + R.project.id, [...ui.open]); store.set("statuses", [...ui.statuses]);
 }
+const THEMES = ["auto", "light", "dark"];
+function applyTheme(mode) {
+  ui.theme = THEMES.includes(mode) ? mode : "auto";
+  if (ui.theme === "auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.dataset.theme = ui.theme;
+  const b = $("#themeBtn");
+  if (b && L) { b.textContent = L.theme[ui.theme]; b.title = b.ariaLabel = L.themeTitle(L.theme[ui.theme]); }
+}
+applyTheme(ui.theme);
 function setLang(lang) {
   ui.lang = I18N[lang] ? lang : "en"; L = I18N[ui.lang];
   document.documentElement.lang = ui.lang;
@@ -609,6 +641,7 @@ function setLang(lang) {
   $("#expandAll").title = L.expand; $("#expandAll").setAttribute("aria-label", L.expand);
   $("#collapseAll").title = L.collapse; $("#collapseAll").setAttribute("aria-label", L.collapse);
   $("#prev").setAttribute("aria-label", L.prev); $("#next").setAttribute("aria-label", L.next);
+  applyTheme(ui.theme);
   $("#langBtn").innerHTML = ui.lang === "en" ? "<b>EN</b> · es" : "en · <b>ES</b>";
 }
 
@@ -622,7 +655,11 @@ function ago(ms) {
 }
 function renderHeader() {
   const p = R.project;
-  $("#pname").textContent = p.name; $("#brand").textContent = (p.name || "wakechart").split(/[-_ ]/)[0].toUpperCase();
+  $("#pname").textContent = p.name; {
+    const initials = (p.name || "wakechart").split(/[-_ ]+/).filter(Boolean).slice(0, 2).map(w => Array.from(w)[0]).join("").toUpperCase();
+    $("#brand").innerHTML = `<span class="logo" aria-hidden="true">${esc(initials)}</span>`;
+    $("#brand").title = p.name || "wakechart"; $("#brand").setAttribute("aria-label", p.name || "wakechart");
+  }
   document.title = p.name + " · roadmap";
   $("#psub").textContent = p.summary || p.subtitle || "";
   const done = items.filter(i => i.status === "done").length;
@@ -740,10 +777,10 @@ function phaseBar(its, all) {
   return `<div class="pbar" style="left:${a}px;width:${w}px" title="${done}/${all.length}"><i style="width:${pct}%"></i></div>`;
 }
 
-function renderGantt(keepCenter) {
+function renderGantt(keepCenter, centerTime) {
   const g = $("#gantt"), c = $("#gcontent"), lw = labw();
   const viewW = Math.max(160, g.clientWidth - lw);
-  const center = keepCenter ? (g.scrollLeft + viewW / 2) / ppm + range[0] : null;
+  const center = keepCenter ? centerTime ?? (g.scrollLeft + viewW / 2) / ppm + range[0] : null;
   const sc = scale();
   ppm = viewW / sc.win;
   const trackW = (range[1] - range[0]) * ppm;
@@ -794,6 +831,7 @@ function renderGantt(keepCenter) {
   if (fitKey && (!keepCenter || fitKey !== lastFit)) g.scrollLeft = x(sc.lo);
   lastFit = fitKey;
   renderTicks();
+  markSelected();
 }
 
 function renderTicks() {
@@ -849,7 +887,20 @@ function renderToolbar() {
 }
 
 /* ---------- modal ---------- */
-let modalOpener;
+let modalOpener, modalOpenerSel;
+const overlay = () => ui.overlay ?? matchMedia("(max-width: 900px)").matches;
+const viewCenter = () => { const g = $("#gantt"); return ui.view === "track" && ppm ? (g.scrollLeft + Math.max(160, g.clientWidth - labw()) / 2) / ppm + range[0] : null; };
+const relayout = c0 => { if (ui.view === "track" && c0 != null && !overlay()) renderGantt(true, c0); else markSelected(); };
+function openerSelector(el) {
+  const row = el?.closest?.(".grow-r");
+  if (!row) return null;
+  const key = row.dataset.id ? `[data-id="${CSS.escape(row.dataset.id)}"]` : `[data-group="${CSS.escape(row.dataset.group)}"]`;
+  return `.grow-r${key} ${el.classList.contains("lab") ? ".lab" : ".bar"}`;
+}
+function markSelected() {
+  document.querySelectorAll(".grow-r.item.selected").forEach(r => r.classList.remove("selected"));
+  if (ui.selected) document.querySelector(`.grow-r.item[data-id="${CSS.escape(ui.selected)}"]`)?.classList.add("selected");
+}
 function setItemHash(id) {
   const url = new URL(location.href);
   url.hash = id == null ? "" : encodeURIComponent(id);
@@ -867,9 +918,9 @@ function openItem(id, opener = document.activeElement) {
   const blocks = items.filter(o => (o.depends || []).includes(id)).map(o => `<button class="dep" data-open="${esc(o.id)}">${esc(o.id)}</button>`).join("") || "—";
   const commits = (it._commits || []).slice().reverse().map(c => `<li>${repo ? `<a href="${esc(repo)}/commit/${esc(c.hash)}" target="_blank" rel="noopener">${esc(c.hash)}</a>` : `<span class="mono">${esc(c.hash)}</span>`}<span class="d">${dfull(T(c.date))}</span>${esc(c.subject)}</li>`).join("");
   const version = it.version === UNRELEASED ? L.unreleased : it.version;
-  const s = $("#scrim");
-  if (s.hidden) modalOpener = opener;
-  s.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="mt">
+  const s = $("#drawer"), wasHidden = s.hidden, c0 = wasHidden ? viewCenter() : null;
+  if (wasHidden) { modalOpener = opener; modalOpenerSel = openerSelector(opener); }
+  s.innerHTML = `<div class="dpanel" role="complementary" aria-labelledby="mt">
     <div class="m-head"><h2 id="mt"><span class="mono">${esc(it.id)}</span>${esc(it.title)}</h2><button class="x" id="mclose" aria-label="${L.close}">×</button></div>
     <div class="m-tags"><span class="chip ${it.status}">${it.status === "done" ? "✓ " : ""}${L.statusShort[it.status]}</span><span>${L.phase} ${R.phases.indexOf(ph) + 1} · ${esc(ph?.name)}</span>${team ? `<span>${esc(team.name)}</span>` : ""}${version ? `<span class="mono">${esc(version)}</span>` : ""}${it.priority ? `<span>${esc(L.priority[it.priority] || it.priority)}</span>` : ""}</div>
     <div class="m-body">
@@ -894,17 +945,27 @@ function openItem(id, opener = document.activeElement) {
       </section>
     </div></div>`;
   s.hidden = false;
-  $("#main").inert = $(".rail").inert = true;
+  if (overlay()) { const dp = s.firstElementChild; dp.setAttribute("role", "dialog"); dp.setAttribute("aria-modal", "true"); }
+  document.body.classList.add("drawer-open");
+  $("#main").inert = $(".rail").inert = overlay();
+  ui.selected = id;
+  if (wasHidden) relayout(c0); else markSelected();
+  s.scrollTop = 0;
   setItemHash(id);
   drawArt($("#art"), it);
   $("#mclose").focus();
 }
-function closeModal(clearHash = true) {
-  const s = $("#scrim");
+function closeModal(clearHash = true, relayoutGantt = true) {
+  const s = $("#drawer");
   if (s.hidden) return;
+  const c0 = relayoutGantt ? viewCenter() : null;
   s.hidden = true; s.innerHTML = "";
+  document.body.classList.remove("drawer-open");
   $("#main").inert = $(".rail").inert = false;
+  ui.selected = null;
+  if (relayoutGantt) relayout(c0); else markSelected();
   if (clearHash) setItemHash(null);
+  if (!modalOpener?.isConnected && modalOpenerSel) modalOpener = document.querySelector(modalOpenerSel);
   if (modalOpener?.isConnected) modalOpener.focus();
   if (document.activeElement === document.body) $('.rail button[aria-current="true"]')?.focus();
   modalOpener = null;
@@ -1048,7 +1109,7 @@ function renderPrintSummary() {
 }
 addEventListener("beforeprint", renderPrintSummary);
 function boot(bundle, key) {
-  closeModal();
+  closeModal(true, false);
   load(bundle); store.set("current", key);
   const savedW = store.get("labw", null);
   if (savedW && matchMedia("(min-width: 641px)").matches) document.documentElement.style.setProperty("--labw", Math.min(Math.max(+savedW || 300, 160), 600) + "px");
@@ -1061,7 +1122,7 @@ function boot(bundle, key) {
 /* ---------- events ---------- */
 document.addEventListener("click", e => {
   const t = e.target.closest("button, .bar, .lab, [data-open]");
-  if (!t) { if (e.target === $("#scrim")) closeModal(); return; }
+  if (!t) return;
   if (t.dataset.open) return openItem(t.dataset.open, t);
   if (t.dataset.view) return setView(t.dataset.view);
   if (t.dataset.scale) { ui.scale = t.dataset.scale; ui.focus = null; persist(); renderToolbar(); return renderGantt(ui.scale !== "fit"); }
@@ -1077,6 +1138,7 @@ document.addEventListener("click", e => {
   switch (t.id) {
     case "mclose": closeModal(); break;
     case "printSummary": renderPrintSummary(); window.print(); break;
+    case "themeBtn": store.set("theme", THEMES[(THEMES.indexOf(ui.theme) + 1) % THEMES.length]); applyTheme(store.get("theme", "auto")); break;
     case "langBtn": { const l = ui.lang === "en" ? "es" : "en"; store.set("lang", l); setLang(l); renderAll(); break; }
     case "expandAll": groups().forEach(gr => ui.open.add(gr.id)); persist(); renderGantt(true); break;
     case "collapseAll": groups().forEach(gr => ui.open.delete(gr.id)); persist(); renderGantt(true); break;
@@ -1089,17 +1151,17 @@ document.addEventListener("click", e => {
   }
 });
 document.addEventListener("keydown", e => {
-  const s = $("#scrim");
+  const s = $("#drawer");
   if (!s.hidden) {
-    if (e.key === "Escape") { e.preventDefault(); closeModal(); }
-    if (e.key === "Tab") {
+    if (e.key === "Escape" && !e.target.closest?.("input, select, textarea")) { e.preventDefault(); closeModal(); return; }
+    if (e.key === "Tab" && overlay()) {
       const stops = [...s.querySelectorAll("button, a[href]")];
-      const first = stops[0], last = stops.at(-1), active = document.activeElement;
+      const first = stops[0], last = stops[stops.length - 1], active = document.activeElement;
       if (!s.contains(active) || active === (e.shiftKey ? first : last)) {
         e.preventDefault(); (e.shiftKey ? last : first).focus();
       }
+      return;
     }
-    return;
   }
   if ((e.key === "Enter" || e.key === " ") && e.target.classList?.contains("lab")) { e.preventDefault(); e.target.click(); }
   if (e.target.classList?.contains("resizer") && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {

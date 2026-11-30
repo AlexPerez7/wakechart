@@ -5,7 +5,7 @@
   const press = (key, shiftKey = false) => document.activeElement.dispatchEvent(
     new KeyboardEvent("keydown", { key, shiftKey, bubbles: true, cancelable: true }));
   try {
-    const modal = document.querySelector("#scrim");
+    const modal = document.querySelector("#drawer");
     expect(!modal.hidden && location.hash === "#T001", "initial deep link");
     expect(modal.querySelector(".m-tags").textContent.includes("v0.1"), "version from Git");
     expect(modal.querySelector(".commits").textContent.includes("2026"), "different year shown");
@@ -127,10 +127,12 @@
     expect(lbl && getComputedStyle(lbl).zIndex === "3" &&
            Number(getComputedStyle(document.querySelector(".dependencies")).zIndex) < 3, "bar labels sit above arrows");
     const opener = document.querySelector('.item[data-id="T001"] .lab');
+    ui.overlay = true;
     opener.focus();
     press("Enter");
     expect(!modal.hidden && location.hash === "#T001", "opening writes the URL");
-    expect(document.querySelector("#main").inert, "background made inert");
+    expect(document.querySelector("#main").inert, "narrow screens make the background inert");
+    expect(modal.firstElementChild.getAttribute("role") === "dialog", "narrow screens use a dialog");
     const first = modal.querySelector("#mclose");
     const last = [...modal.querySelectorAll("button, a[href]")].at(-1);
     expect(last !== first, "multiple dialog controls");
@@ -141,6 +143,35 @@
     expect(document.activeElement === first, "Tab wraps to first control");
     first.click();
     expect(document.activeElement === opener && !document.querySelector("#main").inert, "focus restored");
+    ui.overlay = false;
+    const closedW = document.querySelector("#gantt").clientWidth;
+    opener.focus();
+    press("Enter");
+    expect(!modal.hidden && !document.querySelector("#main").inert && document.body.classList.contains("drawer-open"),
+           "wide screens keep the Gantt usable beside the drawer");
+    expect(document.querySelector("#gantt").clientWidth < closedW, "the Gantt makes room for the drawer");
+    expect(rowOf("T001").classList.contains("selected"), "open deliverable is marked in the Gantt");
+    document.querySelector('.item[data-id="T002"] .lab').click();
+    expect(location.hash === "#T002" && modal.querySelector("h2").textContent.includes("T002") && rowOf("T002").classList.contains("selected") &&
+           !rowOf("T001").classList.contains("selected"), "another row switches the drawer");
+    document.querySelector("#mclose").focus();
+    press("Escape");
+    expect(modal.hidden && !document.body.classList.contains("drawer-open") && location.hash === "" &&
+           document.querySelector("#gantt").clientWidth === closedW && !document.querySelector(".grow-r.selected"), "Escape closes the drawer");
+    expect(document.activeElement === document.querySelector('.item[data-id="T001"] .lab'), "focus restored after the drawer");
+    const themeBefore = ui.theme;
+    document.querySelector("#themeBtn").click();
+    expect(ui.theme === "light" && document.documentElement.dataset.theme === "light" && localStorage.getItem("wakechart:theme") === '"light"',
+           "theme button picks light and remembers it");
+    document.querySelector("#themeBtn").click();
+    expect(document.documentElement.dataset.theme === "dark", "theme button picks dark");
+    expect(getComputedStyle(document.body).backgroundColor === "rgb(7, 16, 26)", "dark theme applied");
+    document.querySelector("#themeBtn").click();
+    expect(!document.documentElement.hasAttribute("data-theme") && themeBefore === "auto", "theme button returns to the system theme");
+    document.querySelector("#themeBtn").click();
+    expect(getComputedStyle(document.body).backgroundColor === "rgb(241, 245, 248)", "light theme applied");
+    applyTheme("auto");
+    expect(document.querySelector("#brand .logo").textContent.length > 0 && document.querySelector("#brand").getAttribute("aria-label"), "monogram logo");
     document.querySelector('button[data-view="notes"]').click();
     const notes = document.querySelector("#view-notes");
     expect(notes.textContent.includes("TODO.md:2") && notes.textContent.includes("<img src=x onerror=alert(1)>"),
