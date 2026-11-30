@@ -179,18 +179,17 @@
    "id": "T009",
    "phase": "F2",
    "team": "ship",
-   "status": "committed",
+   "status": "done",
    "title": "Screenshots and a sample project",
    "scope": "README screenshots and an example roadmap of a public repository.",
    "done_when": "The README shows what the page looks like.",
-   "verification": "Images in docs/.",
+   "verification": "Both READMEs embed the screenshots in docs/screenshots/. The documented commands classified 3/3 Spoon-Knife commits with --strict from a fresh clone using an installed CLI, and Chromium opened the T002 detail. All 18 unit tests passed.",
    "depends": [
     "T008"
    ],
-   "estimate": {
-    "start": "2026-12-01T10:00:00-03:00",
-    "end": "2026-12-02T20:00:00-03:00"
-   }
+   "commits": [
+    "1fe809e"
+   ]
   },
   {
    "id": "T010",
