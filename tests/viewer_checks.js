@@ -15,6 +15,17 @@
     expect(document.querySelector('[data-group="team"]').hidden, "empty Teams tab hidden");
     expect(document.querySelector('[data-group="phase"]').getAttribute("aria-selected") === "true",
            "phase tab selected after hiding Teams");
+    const chips = document.querySelectorAll("#statusChips [data-status]");
+    expect(chips.length === 4 && chips[0].textContent.includes(String(items.filter(i => i.status === "done").length)),
+           "status chips with counts");
+    chips[0].click();
+    expect(document.querySelector('#statusChips [data-status="done"]').getAttribute("aria-pressed") === "false" &&
+           !document.querySelector(".bar.done"), "status chip filters the Gantt");
+    document.querySelector('#statusChips [data-status="done"]').click();
+    expect(document.querySelector("#legend button") === null, "legend is not interactive");
+    expect(document.querySelector("#expandAll").getAttribute("aria-label") && document.querySelector("#collapseAll").title,
+           "icon buttons labelled");
+    expect(document.querySelector(".tabs-label").textContent === "Group by", "group-by label");
     document.querySelector("#expandAll").click();
     expect(critical.nodes.has("T002") && critical.nodes.has("T003") && !critical.nodes.has("T004"),
            "longest estimated chain selected");
@@ -35,6 +46,9 @@
     expect(!document.querySelector(".dependencies"), "collapsed rows hide arrows");
     document.querySelector("#expandAll").click();
     expect(document.querySelectorAll(".dependency.critical").length === 1, "arrows return on expand");
+    const lbl = document.querySelector(".blabel");
+    expect(lbl && getComputedStyle(lbl).zIndex === "3" &&
+           Number(getComputedStyle(document.querySelector(".dependencies")).zIndex) < 3, "bar labels sit above arrows");
     const opener = document.querySelector('.item[data-id="T001"] .lab');
     opener.focus();
     press("Enter");
