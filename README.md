@@ -37,7 +37,7 @@ pipx install wakechart
 pip install wakechart
 ```
 
-PyPI currently provides version 0.2.0. The dependency arrows, Markdown checklist suggestions, system light theme and printable summary are available on the GitHub `main` branch and will be included in a later release. To use the current development version:
+PyPI provides version 0.3.0. To use the unreleased development version from GitHub `main`:
 
 ```sh
 pipx install git+https://github.com/AlexPerez7/wakechart.git
