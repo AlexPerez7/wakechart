@@ -53,6 +53,11 @@
     }
    }
   },
+  "session_scope": {
+   "enum": ["global", "author"],
+   "default": "global",
+   "description": "Use the previous commit across the repository or only the previous commit by the same author."
+  },
   "session_gap_minutes": {
    "type": "integer",
    "minimum": 1,
@@ -159,6 +164,11 @@
      "source": {
       "type": "string",
       "description": "Repository document it comes from (for planned work)."
+     },
+     "issue": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "GitHub issue number. With \"github\" set in project.json, the viewer links it and the issue is not imported twice."
      },
      "depends": {
       "type": "array",

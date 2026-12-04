@@ -1,155 +1,310 @@
-# WakeChart — Propuestas de mejora
+# Mejoras de wakechart
 
-**Origen:** uso real de WakeChart 0.3.0 en SecNexus, cierre de T001.  
-**Fecha:** 2026-12-01.  
-**Referencia:** `secnexus.html`, HEAD `65aec18`, rama `main`.  
-**Estado:** backlog propuesto; no constituye una decisión de implementación.
+Análisis del código al 2026-11-30 (commit `cfef502`, versión 0.1.1). Ordenado por prioridad dentro de cada sección.
 
-## Contexto
+Cada hallazgo conserva el diagnóstico original y muestra su estado en el [roadmap de wakechart](.wakechart/projects/wakechart/roadmap.json).
 
-SecNexus cuenta con 60 entregables, 143 dependencias y cinco commits clasificados. Tres entregables están cerrados, uno está comprometido y 56 son provisionales. Los 57 entregables pendientes no tienen fechas estimadas, por decisión explícita de no inventar un calendario sin capacidad de desarrollo calibrada.
+Los 24 hallazgos de esta revisión están marcados como resueltos. Las mejoras posteriores y el trabajo pendiente se mantienen en el roadmap. T011 (importación de issues e hitos de GitHub) y T007 (mantenimiento del propio roadmap) están terminados.
 
-El caso permite identificar mejoras que beneficiarían a cualquier proyecto que utilice WakeChart con planificación incremental, agentes de IA y trazabilidad basada en Git.
+Los puntos 25-41 vienen de una revisión de diseño y UX del visor (2026-11-30, sobre una captura del propio roadmap) y están resueltos en la fase F6 (T022-T027).
 
-## Resumen de prioridades
+## Bugs (reproducidos)
 
-| ID | Mejora | Prioridad propuesta |
-|---|---|---|
-| WC-01 | Vista de dependencias independiente del calendario | Alta |
-| WC-02 | Entregables administrativos y métricas de progreso | Media-alta |
-| WC-03 | Hitos independientes de las fases | Media-alta |
-| WC-04 | Separación entre estado y evidencia temporal | Media |
-| WC-05 | Vigencia e historial de notas | Baja |
+### 1. Los commits se ordenan como texto, no por instante real
 
-## WC-01 — Vista de dependencias sin fechas
+**Resuelto en T015 (`c879beb`).** Orden por instante real en commits y tags.
 
-**Problema observado.** El Gantt solamente dibuja barras para entregables con intervalos reconstruidos o estimaciones. Las conexiones entre entregables requieren que ambos extremos tengan posiciones temporales válidas. En SecNexus, 57 entregables pendientes carecen de fechas, por lo que el Gantt no permite visualizar la mayor parte de las 143 dependencias existentes.
+`cli.py:134` (`commits.sort(key=lambda c: c["date"])`) y `cli.py:141` (tags).
+Compara strings ISO con zonas horarias distintas. Prueba: un commit a las 12:30Z y otro 30 min después a las 10:00-03:00 (13:00Z) quedaron en orden inverso, y el segundo recibió el *lead-in* de 20 min en vez de unirse a la sesión.
+Afecta a repos con autores en varias zonas y a los cambios de horario de verano.
+**Arreglo:** ordenar con `parse(c["date"])` (y `parse(t["date"])` en tags).
 
-**Propuesta.** Añadir una vista `Dependency Roadmap` complementaria al Gantt, organizada mediante un grafo dirigido acíclico y niveles topológicos, sin necesidad de estimar fechas ni duraciones.
+### 2. Un `roadmap.json` mal formado da un traceback
 
-### Alcance sugerido
+**Resuelto en T016 (`ffc4af3`).** El error de lectura identifica archivo, línea y columna. Las fechas inválidas se reportan durante la validación.
 
-- Nodos por entregable, con ID, título, estado y fase.
-- Aristas orientadas desde el prerrequisito hacia el entregable dependiente.
-- Filtros por fase, equipo y estado; búsqueda por ID o título.
-- Selección de un nodo para destacar sus prerrequisitos y dependientes, reutilizando el panel de detalle existente.
-- Distinción entre trabajo listo para comenzar (todos sus prerrequisitos cerrados) y trabajo bloqueado por dependencias pendientes.
-- Agrupación o colapso de fases para controlar la densidad de grafos grandes.
+`load_json` no captura `json.JSONDecodeError`: el agente ve el stack completo en vez de `wakechart: error: roadmap.json línea 2 columna 1: …`.
+Lo mismo en `validate`/`resolve`: una fase sin `id` da `KeyError`; una fecha inválida en `match.from`/`to` da `ValueError`; una fecha inválida en `estimate` pasa sin error y en el visor da `NaN`, lo que deja el Gantt en blanco.
+**Arreglo:** envolver la lectura en `WakeError` con archivo/línea/columna y validar las fechas.
 
-### Criterios de aceptación candidatos
+### 17. Rutas con caracteres no ASCII se clasifican mal
 
-- [ ] Un roadmap sin fechas muestra todos sus nodos y dependencias sin crear estimaciones artificiales.
-- [ ] El fixture de SecNexus representa 60 nodos y 143 aristas sin perder relaciones al aplicar la vista inicial.
-- [ ] Seleccionar un nodo permite explorar sus dependencias y abrir su detalle.
-- [ ] Los filtros funcionan y existe una indicación clara cuando ocultan relaciones.
-- [ ] El Gantt histórico continúa funcionando sin regresiones.
+**Resuelto en T015 (`c879beb`).** La extracción desactiva `core.quotePath` para conservar las rutas no ASCII.
 
-**Nota:** la profundidad topológica no equivale a una ruta crítica temporal. No presentar una cadena de dependencias como duración estimada sin evidencia suficiente.
+`git log --numstat` entrega `"docs/a\303\261o.md"` (entre comillas y con escapes octales) porque `core.quotePath` está activo por defecto. Prueba: `docs/año.md` quedó como **Code** en vez de **Docs**. Afecta a cualquier repo con nombres en español, acentos, eñes, etc.
+**Arreglo:** `git -c core.quotePath=false log …`, o mejor `-z` para que tampoco haya problemas con tabs o saltos de línea en los nombres.
 
-## WC-02 — Entregables administrativos y progreso
+### 18. El dogfood del CI va a fallar en todo pull request
 
-**Problema observado.** T052 clasifica el commit de mantenimiento del planner. Es necesario para la trazabilidad, pero su cierre eleva el progreso global del 3,39 % (2/59) al 5 % (3/60) sin añadir una capacidad funcional. En F0, la diferencia es 33,33 % frente a 42,86 %.
+**Resuelto en T015 y T017 (`c879beb`, `b1263a3`).** Una prueba cubre la alternativa `origin/<ref>`. Otra verifica que el modo estricto funciona con el merge omitido en un checkout separado que simula un PR.
 
-**Propuesta.** Permitir identificar entregables administrativos y excluirlos opcionalmente del denominador y numerador de una métrica de progreso de producto, sin perder sus commits ni su visibilidad.
+`.wakechart/projects/wakechart/project.json` usa `refs: ["main"]`. En un PR, `actions/checkout` deja HEAD separado y solo existe `origin/main`, no `main`. Simulado localmente: `fatal: ambiguous argument 'main': unknown revision`. Todavía no se notó porque no ha habido PRs.
+Además, con `--strict`, el commit de merge que crea GitHub para el PR quedaría sin clasificar.
+**Arreglo:** que `extract` pruebe `origin/<ref>` cuando `<ref>` no existe, o usar `refs: ["HEAD"]` en el dogfood; y decidir qué hacer con los merges (ver 20).
 
-Ejemplo conceptual de extensión del esquema (nombres no definitivos):
+### 19. Commits con el mismo timestamp quedan en orden inverso
 
-```json
-{
-  "id": "T052",
-  "title": "Reconciliar el planner de F0",
-  "kind": "administrative",
-  "counts_toward_progress": false
-}
-```
+**Resuelto en T015 (`c879beb`).** Se invierte el historial de Git antes de ordenar por fecha, de modo que los empates quedan del commit más antiguo al más reciente.
 
-### Criterios de aceptación candidatos
+`git log` entrega del más nuevo al más viejo y el `sort` es estable, así que los commits del mismo segundo (rebases, scripts, merges) quedan al revés. Prueba: `Merge branch feat` quedó antes de `init` y de `feat`.
+**Arreglo:** `git log --reverse` o romper el empate por posición. Se arregla junto con el 1.
 
-- [ ] Los entregables administrativos siguen visibles y sus commits se clasifican normalmente.
-- [ ] El usuario puede distinguir el progreso total del progreso que excluye mantenimiento.
-- [ ] SecNexus muestra correctamente ambos indicadores: 3/60 y 2/59; F0: 3/7 y 2/6.
-- [ ] Los proyectos existentes conservan su comportamiento por defecto sin migración obligatoria.
-- [ ] La definición de fase cerrada, los resúmenes impresos y las exportaciones son coherentes con la métrica elegida.
+## Robustez y validación
 
-Evitar duplicar propiedades si una única clasificación es suficiente. Excluir un entregable de una métrica no debe eliminarlo del grafo ni alterar sus dependencias.
+### 20. Los commits de merge no se tratan aparte
 
-## WC-03 — Hitos independientes de las fases
+**Resuelto en T017 (`b1263a3`).** `project.json` admite `skip` (predeterminado), `follow-parent` y `classify`.
 
-**Problema observado.** El progreso global y el progreso por fase no indican por sí solos si un objetivo de producto está listo. En SecNexus, el MVP operativo (T020) y el MVP validado (T060) son resultados distintos que dependen de entregables de varias fases.
+Se guarda `"merge": true` pero nadie lo usa. Los merges tienen 0 archivos y 0 líneas, ocupan barras y en flujos con PR aparecen como "sin clasificar" en cada merge.
+**Arreglo:** opción en `project.json` (`"merges": "skip" | "follow-parent" | "classify"`) o `--no-merges` por defecto con la posibilidad de incluirlos.
 
-**Propuesta.** Incorporar hitos configurables asociados a uno o varios entregables objetivo, con seguimiento de sus prerrequisitos transitivos y navegación al detalle.
+### 21. `refs` se pasan a git sin `--` ni `--end-of-options`
 
-Ejemplos para SecNexus:
+**Resuelto en T015 (`c879beb`).** Se rechazan refs que empiezan con `-`, se delimita la lista de refs y los errores omiten los caracteres de control del formato.
 
-| Hito | Entregable objetivo |
-|---|---|
-| Product Discovery aprobado | T005 |
-| MVP privado operativo | T020 |
-| MVP validado mediante uso real | T060 |
-| Beta pública y decisión de lanzamiento (condicional) | T050 |
+Un ref como `--output=archivo` en `project.json` se interpretaría como opción de `git log` (que escribe archivos), lo que contradice la regla "el repo objetivo es de solo lectura". En CI, un PR puede cambiar `project.json`. Además, sin `--`, un ref con el mismo nombre que un archivo es ambiguo.
+**Arreglo:** validar que los refs no empiecen con `-` y agregar `--` después de los refs. De paso, el mensaje de error muestra los caracteres de control `\x1e`/`\x1f` del formato; conviene recortarlo.
 
-### Criterios de aceptación candidatos
+### 22. Reglas de disciplina sensibles a mayúsculas y solo en la raíz
 
-- [ ] Un hito puede agrupar trabajo de diferentes fases sin duplicar entregables.
-- [ ] El visor muestra los prerrequisitos pendientes y cerrados, sin contar duplicados.
-- [ ] T060 no aparece completado únicamente por cerrar T020.
-- [ ] Un hito sin fechas sigue siendo utilizable.
-- [ ] Las referencias inválidas a entregables se detectan durante la validación.
+**Resuelto en T017 (`b1263a3`).** Las reglas ignoran mayúsculas y minúsculas y la plantilla usa `**/` para rutas anidadas.
 
-## WC-04 — Separar estado de planificación y evidencia temporal
+`fnmatchcase`: `README.MD`, `Docs/`, `*.PNG` caen en **Code** (comprobado con `README.MD`). Las reglas de la plantilla (`tests/*`, `Dockerfile`, `docs/*`) solo coinciden en la raíz: `pkg/tests/x.py` o `api/Dockerfile` no.
+**Arreglo:** comparar sin mayúsculas en las extensiones y agregar `**/tests/*`, `**/Dockerfile`, etc. a la plantilla, o soportar `**` explícito.
 
-**Problema observado.** La leyenda de WakeChart 0.3.0 denomina `committed` y `provisional` como estados estimados aunque los entregables puedan tener `_dates.kind = unknown` y ninguna estimación. El propio modelo ya distingue el estado de la evidencia temporal.
+### 3. `validate` no aplica todo el esquema y corta en el primer error
 
-**Propuesta.** Mantener ambas dimensiones independientes en la interfaz y en las exportaciones.
+**Resuelto en T016 (`ffc4af3`).** `validation_errors` acumula los errores de IDs, fechas, estimaciones y dependencias.
 
-| Estado de planificación | Evidencia temporal posible |
-|---|---|
-| `committed` | Sin fecha o estimación |
-| `provisional` | Sin fecha o estimación |
-| `in_progress` | Actividad Git reconstruida, según las reglas vigentes |
-| `done` | Actividad Git reconstruida, según las reglas vigentes |
+No revisa: patrón de ID `T###`, IDs de fase duplicados, `priority`, fechas de `estimate` y `match`, `estimate.start <= end`, ciclos en `depends`. Como se detiene en el primer error, el agente itera uno por uno.
+**Arreglo:** juntar todos los errores y reportarlos de una vez.
 
-### Criterios de aceptación candidatos
+### 4. IDs sin escapar en el HTML del visor
 
-- [ ] La leyenda no llama estimado a un entregable únicamente por su estado.
-- [ ] El panel de detalle distingue claramente fecha real de commit, intervalo reconstruido, estimación y fecha desconocida.
-- [ ] Los entregables sin fecha no reciben barras o duraciones ficticias.
-- [ ] Las etiquetas en español e inglés mantienen la misma semántica.
-- [ ] Se conserva la advertencia de que los intervalos reconstruidos no son horas efectivas de trabajo.
+**Resuelto en T016 (`ffc4af3`).** Se validan los IDs en Python, se escapan al mostrarlos y se restringen los enlaces del repositorio a HTTP(S).
 
-## WC-05 — Vigencia e historial de notas
+`data-id="${it.id}"` en `bars()` y en las filas, `idList`, `blocks` en `openItem`. Los IDs no se validan en Python y el visor importa bundles ajenos (que además quedan guardados en localStorage). `repo_url` acepta `javascript:`.
+**Arreglo:** validar el patrón en Python, usar `esc()` en todos los IDs y aceptar solo `http(s)://` en `repo_url`.
 
-**Problema observado.** El HTML conserva notas iniciales que indican que todavía no existen commits y que hay un calendario orientativo, junto con una nota posterior que documenta cinco commits clasificados y la retirada de las estimaciones. La historia es útil, pero no se distingue explícitamente qué información sigue vigente.
+### 5. El JSON embebido solo escapa `</`
 
-**Propuesta.** Permitir marcar notas como vigentes, históricas o reemplazadas; opcionalmente vincular una nota con aquella que la sustituye. Mantener el historial sin presentar información obsoleta como estado actual.
+**Resuelto en T016 (`ffc4af3`).** El JSON embebido escapa cada `<` como `\u003c`.
 
-### Criterios de aceptación candidatos
+`cli.py:303`. Dentro de `<script>`, `<!--` también altera el parseo del HTML. Los asuntos de commit son texto arbitrario.
+**Arreglo:** reemplazar cada `<` por `\u003c`.
 
-- [ ] Las notas históricas permanecen consultables.
-- [ ] Las notas vigentes se distinguen visualmente de las reemplazadas.
-- [ ] Las notas antiguas sin metadatos nuevos siguen siendo compatibles.
-- [ ] La clasificación puede conservarse al exportar e importar un bundle.
+### 6. Prefijos de hash ambiguos se asignan en silencio
 
-## Orden de implementación recomendado
+**Resuelto en T016 (`ffc4af3`).** Los prefijos ambiguos generan un aviso y quedan sin asignar por ese prefijo.
 
-1. WC-04: mejora de semántica de alcance reducido.
-2. WC-02: métricas de progreso y compatibilidad del esquema.
-3. WC-01: vista topológica, principal mejora funcional para roadmaps sin fechas.
-4. WC-03: hitos, aprovechando la navegación y el análisis de dependencias.
-5. WC-05: mantenimiento del contexto histórico.
+`resolve` usa `setdefault` por prefijo: si un prefijo de 7 caracteres coincide con dos commits, gana el primero sin aviso. Además genera 34 entradas por commit.
+**Arreglo:** buscar por prefijo bajo demanda y avisar cuando haya ambigüedad.
 
-Este orden busca equilibrar valor y complejidad; WC-01 sigue siendo la prioridad funcional más alta. No se proponen fechas ni estimaciones de esfuerzo sin inspeccionar el repositorio de WakeChart.
+## Rendimiento
 
-## Evidencias y límites de la revisión
+### 7. La extracción "incremental" no lo es
 
-- HTML generado por WakeChart 0.3.0: `secnexus.html` (2026-12-01).
-- Datos incorporados: `EMBEDDED`, línea 407.
-- Modelo temporal y ruta crítica: funciones `load` y `criticalPath`, líneas 553–619.
-- Renderizado y conexiones del Gantt: `renderGantt`, líneas 789–844.
-- Métricas globales y por fase: `renderHeader`, líneas 665–708.
-- Etiquetas de estados y fechas: `I18N`, líneas 409–503.
-- Renderizado de notas: `renderNotes`, líneas 1028–1057.
+**Resuelto en T018 (`9e070ff`).** Git calcula `numstat` solo para commits sin caché. En un repositorio sintético de 5.000 commits, la mediana fue de 2,955 s sin caché y 0,921 s con caché.
 
-Las observaciones se basan en la inspección estática del HTML y su JavaScript. No se completó una inspección visual en navegador ni una auditoría del código fuente completo de WakeChart. Los campos de esquema, criterios de aceptación, prioridades e implementación son propuestas para evaluar en el repositorio de la herramienta.
+`extract` corre `git log --numstat` sobre todo el historial cada vez; solo se salta el parseo de commits conocidos. El numstat es lo caro.
+**Arreglo:** listar hashes (`--format=%H`) y pedir numstat solo de los nuevos (`git log --no-walk --stdin --numstat`).
 
-**Separación de proyectos:** estas mejoras pertenecen al backlog de WakeChart y no deben bloquear T002 ni modificar el roadmap de SecNexus.
+### 8. Fechas parseadas de nuevo por cada regla `match`
+
+**Resuelto en T018 (`9e070ff`).** `resolve` reutiliza la fecha analizada de cada commit al aplicar reglas y calcular intervalos.
+
+`resolve` llama a `parse(c["date"])` por regla y por commit: O(reglas × commits).
+**Arreglo:** parsear una sola vez.
+
+## Producto / UX
+
+### 9. Workspace con varios proyectos: sin `index.html` en Pages
+
+**Resuelto en T019 (`8c3d63d`).** Con `--index`, la portada enlaza todos los proyectos. Se verificaron la raíz y los dos enlaces por HTTP en una compilación local con las opciones de Pages.
+
+`--index` se ignora si hay más de un proyecto (`a.index and len(ids) == 1`), así que la Action deja `_site/` sin `index.html` y la raíz da 404.
+**Arreglo:** generar un índice que enlace los proyectos.
+
+### 10. Salida legible por máquina para agentes
+
+**Resuelto en T019 (`8c3d63d`).** `build --json` y `all --json` entregan la lista completa de commits sin clasificar por proyecto, incluso cuando `--strict` devuelve un error.
+
+Los agentes parsean texto y solo ven 20 commits sin clasificar.
+**Arreglo:** `wakechart build --json` o un comando `unclassified <id>`.
+
+### 11. Sesiones globales, no por autor
+
+**Resuelto en T019 (`8c3d63d`).** `"session_scope": "author"` calcula las sesiones por autor. La prueba distingue dos autores con el mismo nombre.
+
+Con dos personas trabajando en paralelo, la barra de una arranca en el commit de la otra.
+**Arreglo:** opción `session_scope: "author"`.
+
+### 12. Enlaces profundos y accesibilidad del modal
+
+**Resuelto en T020 (`faedb77`).** El modal refleja el ID en la URL, mantiene el foco con Tab y Shift+Tab y lo devuelve al cerrar. El visor oculta Equipos si ningún entregable está asignado a un equipo.
+
+El visor lee `#T001` pero no lo escribe al abrir un entregable (no se puede copiar el link). El modal no atrapa el foco ni lo devuelve al cerrar. Sin `teams`, la pestaña Equipos muestra "sin resultados" en vez de ocultarse.
+
+### 13. Bundles importados en localStorage sin control de cuota
+
+**Resuelto en T020 (`faedb77`).** Si el navegador rechaza el guardado, el visor muestra un aviso y mantiene el proyecto que estaba abierto. Verificado en Chromium con una cuota agotada simulada.
+
+Si se excede la cuota, `store.set` falla en silencio y aun así se muestra el toast "importado"; al recargar, el bundle desapareció.
+
+### 23. Las fechas del visor no muestran el año
+
+**Resuelto en T020 (`faedb77`).** El visor incluye el año cuando difiere del año de «Ahora». Verificado en Chromium y en el modal en español.
+
+`dshort`/`dfull` dan "3 ene, 10:00". En proyectos de más de un año son ambiguas: en el modal (periodo, commits), las tarjetas de versiones, la tabla de sin clasificar, la actividad reciente y el Markdown exportado. Solo la escala de 1 mes muestra el año.
+**Arreglo:** agregar el año cuando no es el año de "Ahora", o siempre en el modal y en el Markdown.
+
+### 24. La versión de un entregable se deduce por fecha, no por ascendencia
+
+**Resuelto en T020 (`faedb77`).** El visor usa la primera etiqueta que contiene todos los commits del entregable. La prueba cubre etiquetas en ramas separadas, una versión común y cambios de etiquetas con caché.
+
+El visor asigna a un entregable el primer tag con fecha posterior a su último commit. Si un tag se crea en otra rama, o un tag anotado se crea tarde, la versión queda mal.
+**Arreglo:** calcular en `extract` qué tag contiene cada commit (`git tag --contains` o `git name-rev --tags`), que sigue siendo de solo lectura.
+
+## Tests y desarrollo
+
+### 14. Los tests no corren sin instalar el paquete
+
+**Resuelto en T021 (`c879beb`).** Los tests agregan `src/` a la ruta de importación y se ejecutan desde un checkout sin instalar el paquete.
+
+`python -m unittest discover -s tests` falla con `ModuleNotFoundError` si no se hizo `pip install`.
+**Arreglo:** que `tests/` agregue `src` al path, o documentar `pip install -e .` en `AGENTS.md`.
+
+### 15. Faltan tests
+
+**Resuelto en T021 (`6839801`).** Las pruebas cubren zonas horarias mixtas, JSON mal formado, prefijos ambiguos, build con varios proyectos, límites `from`/`to` y precedencia del hash explícito.
+
+Zonas horarias mixtas (bug 1), `match` con `from`/`to`, hash explícito que le gana a una regla, JSON mal formado, build con varios proyectos, prefijos ambiguos.
+
+### 16. Publicar en PyPI
+
+**Resuelto en T010 (`8db3721`, `de75532`).** Publicada la versión 0.2.0 mediante Trusted Publishing. Una instalación aislada con `pipx install wakechart` obtuvo la versión 0.2.0 y ejecutó correctamente el comando.
+
+Hoy se instala desde git `main`. Con tags y PyPI: `pipx install wakechart`.
+
+## Experiencia del visor (revisión de UX)
+
+Revisión hecha sobre una captura del roadmap de wakechart a 1914 px de ancho, escala de 1 semana y tema oscuro. Ordenada por impacto.
+
+### 25. La escala no se ajusta a los datos
+
+**Resuelto en T023 (`2d28729`).** Escala «Ajustar» por defecto, Ctrl+rueda para zoom, arrastre para desplazar y doble clic en una fase para ampliarla. Las estimaciones de trabajo planificado también cuentan en la ventana.
+
+Casi todo el trabajo ocurrió en unas horas del 30 de noviembre, pero la escala de 1 semana muestra de sábado a miércoles: las barras miden de 1 a 3 px y la mitad derecha del Gantt queda vacía. `SCALES` solo tiene ventanas fijas (`renderGantt`, `ppm = viewW / sc.win`).
+**Arreglo:** escala «Ajustar» (por defecto) que calcula `win` con el rango de los entregables visibles; doble clic en una fase amplía su rango; Ctrl+rueda para zoom y arrastre del fondo para desplazar.
+
+### 26. Las flechas de dependencia tapan los títulos
+
+**Resuelto en T022 (`0311b2b`).** Las etiquetas de barra tienen fondo y quedan por encima de las flechas.
+
+En T008-T010 la flecha cruza «Publicación en GitHub…». El SVG `.dependencies` se dibuja encima de `.blabel`.
+**Arreglo:** fondo del color del panel (o `text-shadow`) en `.blabel` y etiquetas por encima del SVG.
+
+### 27. Las dependencias no se pueden seguir
+
+**Resuelto en T026 (`4d0a3a5`).** Las flechas se atenúan por defecto; al pasar el cursor o enfocar un entregable con vínculos se resalta su cadena anterior y posterior y se atenúa el resto.
+
+Todas las flechas tienen el mismo peso. Con muchos entregables se mezclan.
+**Arreglo:** flechas atenuadas por defecto; al pasar el cursor o seleccionar un entregable se resalta su cadena anterior y posterior y se atenúa el resto.
+
+### 28. Duraciones de «1 min» parecen un error
+
+**Resuelto en T024 (`71e365f`).** Los segmentos menores de 10 px se dibujan como marcadores (uno por commit) y se omiten las duraciones menores de 5 min.
+
+Un entregable con un commit aislado dura minutos y se dibuja con el mínimo de 3 px (`bars()`), con la etiqueta «· 1 min».
+**Arreglo:** cuando la barra mida menos de unos píxeles, mostrar un marcador (rombo o punto) por commit en lugar de la barra y de la duración.
+
+### 29. Las barras de fase son cuadraditos
+
+**Resuelto en T024 (`71e365f`).** Cada fase es un corchete continuo con relleno proporcional a los entregables terminados.
+
+La fila de la fase repite los segmentos de sus entregables, que a esta escala son puntos sueltos.
+**Arreglo:** corchete continuo desde el primer inicio hasta el último fin de la fase, con relleno proporcional a lo terminado.
+
+### 30. Espacio vacío en la cabecera
+
+**Resuelto en T025 (`49c95b3`).** Barra segmentada por fases, siguiente entregable (o «Proyecto completado») en la cabecera y una gráfica de commits por día en el KPI de commits.
+
+El panel principal se estira hasta la altura de «Actividad reciente» y la mitad inferior queda vacía.
+**Arreglo:** barra segmentada por fases, siguiente entregable comprometido (o estado «Proyecto completado») y una línea de commits por día.
+
+### 31. Solo el primer KPI tiene indicador visual
+
+**Resuelto en T025 (`49c95b3`).** Todos los KPIs tienen indicador (avance, estados apilados, bloques por fase y commits por día) y el 100 % se muestra en verde.
+
+Únicamente «Progreso» tiene barra; al 100 % se ve igual que al 40 %.
+**Arreglo:** indicadores en todos los KPIs (por ejemplo, 5/5 fases como 5 bloques) y un estado visual de proyecto completado.
+
+### 32. La actividad reciente no lleva a ninguna parte
+
+**Resuelto en T025 (`49c95b3`).** Cada commit lleva un chip que abre su entregable, tiempo relativo (con la fecha completa al pasar el cursor) y enlace al commit cuando hay `repo_url`.
+
+Cada fila muestra hora, hash, asunto y `+8 −9`, pero no a qué entregable pertenece aunque el dato existe (`_commits`).
+**Arreglo:** chip del entregable que abre su detalle, tiempo relativo («hace 20 min»), enlace al commit cuando haya URL del repositorio y `+/−` más discreto.
+
+### 33. Los filtros de estado no parecen filtros
+
+**Resuelto en T022 (`0311b2b`).** Los filtros son chips con contador en la barra de herramientas; la leyenda ya no es interactiva.
+
+Son botones dentro de la leyenda inferior (`#legend`) y no se descubren.
+**Arreglo:** chips con contador en la barra de herramientas («Terminado 21 · En curso 0 …»); la leyenda queda solo como leyenda.
+
+### 34. Las pestañas «Equipos / Entregables» no describen lo que hacen
+
+**Resuelto en T022 (`0311b2b`).** Control «Agrupar por: Fases | Equipos».
+
+Cambian la agrupación (`ui.group`), pero «Entregables» sugiere otra vista.
+**Arreglo:** control segmentado «Agrupar: Fases | Equipos».
+
+### 35. Botones de icono sin etiqueta
+
+**Ya resuelto (`0311b2b`).** Los botones ya tenían `title` y `aria-label` en ambos idiomas; el diagnóstico original era incorrecto.
+
+`#expandAll` y `#collapseAll` solo tienen un icono: sin `title` ni `aria-label`.
+**Arreglo:** `aria-label` y `title` en ambos idiomas.
+
+### 36. Sin atajos de teclado
+
+**Resuelto en T026 (`4d0a3a5`).** Atajos `/`, `+`, `-`, `T`, `←`, `→`, `E` y `C`, ignorados al escribir en un campo y listados bajo el Gantt.
+
+Solo Enter y Espacio sobre las filas.
+**Arreglo:** `/` busca, `+`/`-` cambian la escala, `T` va a «Ahora», `←`/`→` desplazan, `E`/`C` expanden y contraen. Ignorarlos mientras se escribe en un campo.
+
+### 37. Los títulos se cortan aunque sobra espacio
+
+**Resuelto en T026 (`4d0a3a5`).** La columna de títulos se redimensiona arrastrando su borde o con las flechas del teclado (160 a 600 px) y el ancho se recuerda.
+
+La columna de títulos tiene ancho fijo (`labw()`): «Extracción de Git y generación …» se corta a 1914 px.
+**Arreglo:** columna redimensionable arrastrando su borde, con el ancho guardado como la escala y la vista.
+
+### 38. Texto pequeño y de poco contraste
+
+**Resuelto en T022 (`0311b2b`).** Texto mínimo de 12 px y color tenue más claro en el tema oscuro.
+
+Las etiquetas en mayúsculas espaciadas de la barra lateral, los KPIs, la cabecera del Gantt y la leyenda rondan los 9 px con un gris azulado de poco contraste.
+**Arreglo:** mínimo de 11 px y contraste WCAG AA en ambos temas.
+
+### 39. El tema no se puede elegir
+
+**Resuelto en T027 (`c970bfc`).** Botón de tema en la barra lateral: automático, claro u oscuro, con la elección guardada.
+
+Existe el tema claro (`prefers-color-scheme`), pero solo sigue al sistema.
+**Arreglo:** selector claro / oscuro / sistema junto a EN · ES, guardado en `store`.
+
+### 40. El nombre del proyecto aparece dos veces
+
+**Resuelto en T027 (`c970bfc`).** La barra lateral muestra un monograma con las iniciales del proyecto; el nombre queda en el título y como `aria-label`.
+
+La barra lateral (`#brand`) y el título (`#pname`) muestran el mismo nombre.
+**Arreglo:** logotipo o monograma en la barra lateral.
+
+### 41. El detalle del entregable tapa el Gantt
+
+**Resuelto en T027 (`c970bfc`).** El detalle es un panel lateral: el Gantt se ajusta al ancho restante, marca la fila abierta y permite cambiar de entregable. En pantallas estrechas sigue siendo un diálogo con foco atrapado.
+
+`openItem` abre un modal; para ver otro entregable hay que cerrarlo.
+**Arreglo:** panel lateral que deja el Gantt visible y permite pasar de un entregable a otro.
