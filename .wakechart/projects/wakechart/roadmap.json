@@ -575,6 +575,24 @@
     "a57285c",
     "a0be513"
    ]
+  },
+  {
+   "id": "T033",
+   "phase": "F7",
+   "team": "ship",
+   "status": "done",
+   "priority": "medium",
+   "title": "Publicación de la versión 0.4.0",
+   "scope": "Subir la versión a 0.4.0, cerrar el CHANGELOG, actualizar la versión de PyPI y la Action fijada en los README, etiquetar v0.4.0 y publicar en PyPI.",
+   "done_when": "PyPI ofrece la 0.4.0 y se instala y ejecuta desde un entorno limpio.",
+   "source": "docs/mejoras.md",
+   "depends": [
+    "T032"
+   ],
+   "verification": "publish.yml pasó (tests, twine check, etiqueta igual a la versión y publicación con Trusted Publishing). PyPI lista la 0.4.0 con la descripción, los classifiers y las URLs nuevas (Changelog, Demo, Documentation). Una instalación aislada con pip install wakechart==0.4.0 ejecutó wakechart --version (0.4.0) y wakechart status, y wakechart prompt incluye el paso de status. Pasaron 37 pruebas antes de etiquetar.",
+   "commits": [
+    "a537830"
+   ]
   }
  ],
  "notes": [

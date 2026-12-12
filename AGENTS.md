@@ -13,7 +13,7 @@ Instructions for AI agents (Codex, Claude Code, Gemini CLI) and people contribut
 - `.github/workflows/publish.yml`: tagged releases to PyPI using Trusted Publishing.
 - `tests/viewer_checks.js`: browser checks run by the Python test suite when `WAKECHART_TEST_CHROMIUM` points to a Chromium executable.
 - `.wakechart/`: wakechart's own roadmap (dogfooding, published as the demo). It is the planner for this project: phases F5 "Hardening" and F6 "Experiencia del visor" track the findings of `docs/mejoras.md`.
-- `docs/mejoras.md`: code-review and UX findings (in Spanish), numbered 1-57. Each deliverable of F5 (T015-T021, points 1-24), F6 (T022-T027, points 25-41) and F7 (T028-T032, points 42-57) cites the item numbers it fixes.
+- `docs/mejoras.md`: code-review and UX findings (in Spanish), numbered 1-57. Each deliverable of F5 (T015-T021, points 1-24), F6 (T022-T027, points 25-41) and F7 (T028-T033, points 42-57) cites the item numbers it fixes.
 
 ## Rules
 
