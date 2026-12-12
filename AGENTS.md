@@ -4,6 +4,7 @@ Instructions for AI agents (Codex, Claude Code, Gemini CLI) and people contribut
 
 ## Layout
 
+- `docs/reference.md`: commands, files, GitHub import and date reconstruction (the README links to it). `CHANGELOG.md` lists releases.
 - `src/wakechart/cli.py`: the whole command line (extract, build, new, init, prompt). Standard library only.
 - `src/wakechart/viewer/template.html`: the viewer. One file, no build step, no dependencies besides Google Fonts. `/*__WAKECHART_DATA__*/null` is replaced with the bundle.
 - `src/wakechart/schema/roadmap.schema.json`: roadmap format v1. Changing it in a way that breaks old files means `SCHEMA_VERSION` 2 and a migration.
@@ -11,8 +12,8 @@ Instructions for AI agents (Codex, Claude Code, Gemini CLI) and people contribut
 - `action.yml`: the GitHub Action.
 - `.github/workflows/publish.yml`: tagged releases to PyPI using Trusted Publishing.
 - `tests/viewer_checks.js`: browser checks run by the Python test suite when `WAKECHART_TEST_CHROMIUM` points to a Chromium executable.
-- `.wakechart/`: wakechart's own roadmap (dogfooding, published as the demo). It is the planner for this project: phases F5 "Hardening" and F6 "Experiencia del visor" track the findings of `mejoras.md`.
-- `mejoras.md`: code-review and UX findings (in Spanish), numbered 1-57. Each deliverable of F5 (T015-T021, points 1-24), F6 (T022-T027, points 25-41) and F7 (T028-T032, points 42-57) cites the item numbers it fixes.
+- `.wakechart/`: wakechart's own roadmap (dogfooding, published as the demo). It is the planner for this project: phases F5 "Hardening" and F6 "Experiencia del visor" track the findings of `docs/mejoras.md`.
+- `docs/mejoras.md`: code-review and UX findings (in Spanish), numbered 1-57. Each deliverable of F5 (T015-T021, points 1-24), F6 (T022-T027, points 25-41) and F7 (T028-T032, points 42-57) cites the item numbers it fixes.
 
 ## Rules
 

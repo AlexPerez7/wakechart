@@ -29,6 +29,7 @@ dependencies = []
 Homepage = "https://github.com/AlexPerez7/wakechart"
 Documentation = "https://github.com/AlexPerez7/wakechart#readme"
 Demo = "https://alexperez7.github.io/wakechart/"
+Changelog = "https://github.com/AlexPerez7/wakechart/blob/main/CHANGELOG.md"
 Issues = "https://github.com/AlexPerez7/wakechart/issues"
 
 [project.scripts]

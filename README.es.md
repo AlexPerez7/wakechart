@@ -71,19 +71,18 @@ y después de cada sesión de trabajo:
 
 > Actualiza el roadmap de wakechart. Ejecuta `wakechart prompt agent` y síguelo.
 
-Los comandos, el formato de los ficheros, la GitHub Action y la integración con agentes están en el [README en inglés](README.md).
+**Antes y después.** Tu primera página tiene una fase y un entregable, «Unsorted history», con todos los commits. Cuando el agente escribe el roadmap, esos commits se agrupan en fases y entregables (por ejemplo `T012 · Offline mode`) con estado, alcance, criterio de terminado, dependencias y commits enlazados, como en la [demo en vivo](https://alexperez7.github.io/wakechart/). El trabajo planificado aparece junto a lo ya entregado.
 
-En `project.json`, las reglas de disciplina ignoran mayúsculas y minúsculas. El patrón `**/tests/*` cubre tanto la carpeta `tests` de la raíz como las carpetas anidadas. La opción `merges` permite omitir los commits de merge (`skip`, por defecto), heredar el entregable del primer padre (`follow-parent`) o clasificarlos con las reglas habituales (`classify`). Usa `classify` si tu roadmap ya asigna merges por hash.
+## Más información
 
-`wakechart all --index` crea una portada con enlaces cuando el espacio de trabajo tiene varios proyectos. Usa `wakechart build --json` para obtener todos los commits sin clasificar en JSON por proyecto. Si el proyecto tiene autores que trabajan en paralelo, agrega `"session_scope": "author"` a `roadmap.json` y ejecuta `wakechart all` para reconstruir las sesiones por autor.
+La referencia técnica está en inglés en [docs/reference.md](docs/reference.md):
 
-Al extraer, wakechart lee las casillas pendientes de `TODO.md` y `ROADMAP.md` en la raíz del repositorio. La vista Notas las muestra con su archivo y línea como sugerencias para revisar. Se omiten las tareas completadas y las listas dentro de bloques de código. Ejecuta `wakechart all` para actualizarlas después de editar los archivos.
+- [Comandos](docs/reference.md#commands) y sus opciones, como `--index`, `--json` y `--strict`.
+- [Archivos](docs/reference.md#files): `project.json`, `roadmap.json`, política de merges (`merges`) y reglas de disciplina.
+- [Issues e hitos de GitHub](docs/reference.md#github-issues-and-milestones) como trabajo planificado, y cómo se calcula el progreso.
+- [Cómo se reconstruyen las fechas](docs/reference.md#how-dates-are-reconstructed), las sesiones por autor (`session_scope`), las versiones de cada entregable y la ruta crítica.
 
-El porcentaje de progreso divide los entregables con estado `done` por el total, incluidos los provisionales. Por eso cambia cuando se agrega trabajo planificado. El selector de idioma traduce los controles del visor. El contenido del roadmap y los mensajes de Git se muestran en su idioma original.
-
-El visor asigna al entregable terminado la primera etiqueta de Git que contiene todos sus commits. Puedes indicar la versión directamente con `target_version`. Si tienes un bundle anterior, vuelve a generarlo con `wakechart all` para incorporar la ascendencia de Git.
-
-El Gantt dibuja flechas entre entregables visibles y desplegados. Resalta las cadenas planificadas más largas según sus duraciones estimadas, incluidos los empates. Las dependencias terminadas se consideran satisfechas. Se excluyen las tareas con estimaciones inválidas o ausentes, dependencias ausentes o ciclos, junto con las tareas que dependen de ellas. El cálculo usa duraciones y dependencias, sin reprogramar fechas ni considerar restricciones de recursos.
+La GitHub Action y la integración con agentes están en el [README en inglés](README.md#github-action).
 
 ## Ejemplo de roadmap
 

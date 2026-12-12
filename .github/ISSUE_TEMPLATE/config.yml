@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Documentation
+    url: https://github.com/AlexPerez7/wakechart#readme
+    about: Installation, quick start and reference.

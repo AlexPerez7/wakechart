@@ -2,7 +2,7 @@
 
 Análisis del código al 2026-11-30 (commit `cfef502`, versión 0.1.1). Ordenado por prioridad dentro de cada sección.
 
-Cada hallazgo conserva el diagnóstico original y muestra su estado en el [roadmap de wakechart](.wakechart/projects/wakechart/roadmap.json).
+Cada hallazgo conserva el diagnóstico original y muestra su estado en el [roadmap de wakechart](../.wakechart/projects/wakechart/roadmap.json).
 
 Los 24 hallazgos de esta revisión están marcados como resueltos. Las mejoras posteriores y el trabajo pendiente se mantienen en el roadmap. T011 (importación de issues e hitos de GitHub) y T007 (mantenimiento del propio roadmap) están terminados.
 
