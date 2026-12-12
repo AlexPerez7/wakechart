@@ -27,6 +27,7 @@ Inside a repository set up with `wakechart init`, the workspace is `.wakechart/`
 wakechart all <id>
 ```
 
+0. Run `wakechart status <id>` first: it shows whether the extraction is outdated, how many commits are unclassified and which planned deliverables are past their estimate (`--json` for a machine-readable report).
 1. Read the **unclassified** commits. Use `wakechart all <id> --json` to get the full list in `projects.<id>.unclassified` on stdout.
 2. Add each one to an existing deliverable (`commits`) or create a new deliverable.
 3. If a `committed` or `provisional` deliverable now has commits, move it to `in_progress` or `done` and remove its `estimate`.

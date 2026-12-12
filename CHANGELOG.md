@@ -11,6 +11,8 @@ Notable changes to wakechart, newest first. Versions follow the Git tags and PyP
 - The GitHub import warns when it stops at the page limit (1000 items per list).
 - CI runs the browser checks of the viewer on Ubuntu and tests Python 3.9 on Linux.
 - Issue templates for bug reports and feature requests.
+- `wakechart status`: read-only report of progress, stale extraction, unclassified commits and overdue estimates, with `--strict` and `--json`.
+- Fix: the standalone page no longer has two `<title>` elements.
 
 ## 0.3.0 (2026-11-30)
 

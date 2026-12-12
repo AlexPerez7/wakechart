@@ -175,6 +175,48 @@ class WakechartTest(unittest.TestCase):
         html = (self.ws / "dist" / "demo.html").read_text(encoding="utf-8")
         self.assertNotIn("<b>Sin hito</b>", html)
 
+    def test_status_reports_without_writing_and_strict_fails_on_problems(self):
+        wake("-w", str(self.ws), "new", "demo", str(self.repo))
+        code, out, _ = wake("-w", str(self.ws), "status", "demo")
+        self.assertEqual(code, 0)
+        self.assertIn("extraction: missing", out)
+        self.assertEqual(wake("-w", str(self.ws), "status", "demo", "--strict")[0], 1)
+        self.assertEqual(wake("-w", str(self.ws), "all", "demo")[0], 0)
+
+        code, out, _ = wake("-w", str(self.ws), "status", "demo", "--strict")
+        self.assertEqual(code, 0, out)
+        self.assertIn("demo: 1/1 deliverables done (100%)", out)
+        self.assertIn("extraction: up to date", out)
+        self.assertIn("unclassified commits: 0", out)
+        self.assertIn("overdue estimates: none", out)
+
+        rm = json.loads(self.roadmap_path().read_text(encoding="utf-8"))
+        rm["deliverables"][0]["match"] = {"subject": "^feat:"}
+        rm["deliverables"] += [
+            {"id": "T002", "phase": "F1", "status": "committed", "title": "Late",
+             "estimate": {"start": "2020-01-01T00:00:00Z", "end": "2020-01-02T00:00:00Z"}},
+            {"id": "T003", "phase": "F1", "status": "done", "title": "Old but done",
+             "estimate": {"start": "2020-01-01T00:00:00Z", "end": "2020-01-02T00:00:00Z"}},
+            {"id": "T004", "phase": "F1", "status": "committed", "title": "Future",
+             "estimate": {"start": "2999-01-01T00:00:00Z", "end": "2999-01-02T00:00:00Z"}},
+        ]
+        self.roadmap_path().write_text(json.dumps(rm), encoding="utf-8")
+        git_json = self.ws / "projects" / "demo" / "git.json"
+        before = (self.roadmap_path().read_bytes(), git_json.read_bytes())
+        code, out, _ = wake("-w", str(self.ws), "status", "demo", "--strict")
+        self.assertEqual(code, 1)
+        self.assertIn("demo: 2/4 deliverables done (50%)", out)
+        self.assertIn("unclassified commits: 1", out)
+        self.assertIn("overdue estimates: T002\n", out)
+        self.assertEqual((self.roadmap_path().read_bytes(), git_json.read_bytes()), before, "status writes nothing")
+
+        commit(self.repo, "src/b.py", "b\n", "feat: third", "2026-01-04T10:00:00+00:00")
+        code, out, _ = wake("-w", str(self.ws), "status", "demo", "--json")
+        report = json.loads(out)["projects"]["demo"]
+        self.assertEqual(code, 0)
+        self.assertEqual((report["extraction"], report["unclassified"], report["overdue"]), ("outdated", 1, ["T002"]))
+        self.assertEqual((report["done"], report["total"]), (2, 4))
+
     def test_github_import_warns_when_it_reaches_the_page_limit(self):
         def full_pages(path):
             if "/milestones" in path:

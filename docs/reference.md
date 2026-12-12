@@ -11,6 +11,7 @@ Details for the commands, files and behavior of wakechart. For installation and 
 | `wakechart extract [id]` | Read git history into `git.json` (reuses what it already read) |
 | `wakechart build [id]` | `roadmap.json` + `git.json` → `dist/<id>.html` (`--out`, `--index`, `--strict`, `--json`) |
 | `wakechart all [id]` | `extract` + `build`; without an id, every project |
+| `wakechart status [id]` | Report progress, stale extraction, unclassified commits and overdue estimates, without writing anything (`--strict`, `--json`) |
 | `wakechart list` | List the workspace's projects |
 | `wakechart prompt [agent\|new]` | Print the instructions for an AI agent |
 
@@ -19,6 +20,8 @@ Every command takes `-w <workspace>` (default: the current folder).
 Use `wakechart all --index` to generate an `index.html` that links to each project in a multi-project workspace. A project whose ID is `index` gets its own `index/index.html` in that layout. With a single selected project, `index.html` opens that roadmap directly.
 
 Use `wakechart build --json` or `wakechart all --json` to get a JSON object on stdout. Each entry under `projects` is keyed by project ID and contains `classified`, `total` and the complete `unclassified` list. Diagnostics go to stderr. With `--strict`, unclassified commits still produce a report and exit code 1.
+
+`wakechart status` is read-only and does not use the network. For each project it prints the share of deliverables marked `done` (including imported GitHub issues, as in the viewer), whether `git.json` matches the repository's current `HEAD`, how many commits are unclassified and which deliverables that are not `done` have an `estimate` that already ended (compared with `project.now`, or the current time if it is empty). With `--strict` it exits with code 1 if the extraction is missing or outdated, or if there are unclassified commits or overdue estimates. `--json` prints `{"projects": {"<id>": {"done", "total", "extraction", "unclassified", "overdue"}}}`; `extraction` is `current`, `outdated`, `missing` or `unknown`, and `unclassified` is `null` until the first extraction.
 
 During extraction, wakechart reads unchecked Markdown checklist items from `TODO.md` and `ROADMAP.md` in the repository root. The Notes view lists them with their file and line as suggestions for review. Checklists in fenced code blocks and checked items are ignored. Run `wakechart all` to refresh them after editing the files. Suggestions do not change `roadmap.json` or its progress.
 

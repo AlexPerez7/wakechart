@@ -6,6 +6,7 @@ and `git status`. Everything wakechart writes goes to the workspace directory.
 from __future__ import annotations
 
 import argparse
+import copy
 import datetime as dt
 import fnmatch
 import hashlib
@@ -681,6 +682,52 @@ def build(ws: Workspace, pid: str, out_dir: Path | None = None, index: bool = Fa
     return bundle
 
 
+def project_status(ws: Workspace, pid: str) -> dict:
+    """Read-only health report of a project: progress, extraction freshness, unclassified commits
+    and unfinished deliverables whose estimate has already ended."""
+    pj, gj, rj = ws.files(pid)
+    if not rj.exists():
+        raise WakeError(f"{rj} does not exist")
+    roadmap = load_json(rj)
+    validate(roadmap)
+    gitdata = load_json(gj) if gj.exists() else None
+    extraction, unclassified = "missing", None
+    if gitdata is not None:
+        extraction = "unknown"
+        try:
+            head = git(ws.repo_path(load_json(pj)), "rev-parse", "--short", "HEAD").strip()
+            extraction = "current" if head == gitdata.get("head") else "outdated"
+        except (WakeError, KeyError, OSError):
+            pass
+        probe = copy.deepcopy(roadmap)
+        import_github(probe, gitdata.get("github"))
+        unclassified = len(resolve(probe, gitdata, lambda _: None)["unclassified"])
+        roadmap = probe
+    now_text = roadmap["project"].get("now")
+    now = parse(now_text) if now_text else dt.datetime.now().astimezone()
+    items = roadmap["deliverables"]
+    overdue = [it["id"] for it in items
+               if it["status"] != "done" and it.get("estimate") and parse(it["estimate"]["end"]) < now]
+    done = sum(1 for it in items if it["status"] == "done")
+    return {"done": done, "total": len(items), "extraction": extraction,
+            "unclassified": unclassified, "overdue": overdue}
+
+
+def status_needs_attention(info: dict) -> bool:
+    return info["extraction"] != "current" or bool(info["unclassified"]) or bool(info["overdue"])
+
+
+def print_status(pid: str, info: dict) -> None:
+    pct = round(info["done"] / info["total"] * 100) if info["total"] else 0
+    print(f"{pid}: {info['done']}/{info['total']} deliverables done ({pct}%)")
+    extraction = {"current": "up to date", "outdated": "outdated, run: wakechart all",
+                  "missing": "missing, run: wakechart all", "unknown": "could not compare with the repository"}
+    print(f"  extraction: {extraction[info['extraction']]}")
+    if info["unclassified"] is not None:
+        print(f"  unclassified commits: {info['unclassified']}")
+    print("  overdue estimates: " + (", ".join(info["overdue"]) or "none"))
+
+
 def write_workspace_index(dest: Path, pages: list[tuple[str, dict]]) -> None:
     lang = "es" if pages[0][1].get("lang") == "es" else "en"
     title = "Proyectos de wakechart" if lang == "es" else "wakechart projects"
@@ -781,6 +828,10 @@ def main(argv: list[str] | None = None) -> int:
             s.add_argument("--index", action="store_true", help="write index.html for a project or the workspace")
             s.add_argument("--strict", action="store_true", help="fail if any commit is unclassified")
             s.add_argument("--json", action="store_true", help="print classification stats as JSON to stdout")
+    s = sub.add_parser("status", help="report progress, stale extraction, unclassified commits and overdue estimates")
+    s.add_argument("id", nargs="?", help="project id (default: every project in the workspace)")
+    s.add_argument("--strict", action="store_true", help="exit 1 if anything needs attention")
+    s.add_argument("--json", action="store_true", help="print the report as JSON")
     sub.add_parser("list", help="list projects in the workspace")
     s = sub.add_parser("prompt", help="print the instructions for an AI agent")
     s.add_argument("kind", nargs="?", default="agent", choices=["agent", "new"])
@@ -800,6 +851,18 @@ def main(argv: list[str] | None = None) -> int:
                 print(p)
         elif a.cmd == "prompt":
             sys.stdout.write(prompt(a.kind))
+        elif a.cmd == "status":
+            ids = [a.id] if a.id else ws.projects()
+            if not ids:
+                raise WakeError(f"no projects in {ws.root / 'projects'}")
+            report = {pid: project_status(ws, pid) for pid in ids}
+            if a.json:
+                print(json.dumps({"projects": report}))
+            else:
+                for pid, info in report.items():
+                    print_status(pid, info)
+            if a.strict and any(status_needs_attention(i) for i in report.values()):
+                raise WakeError("something needs attention (--strict)")
         else:
             ids = [a.id] if a.id else ws.projects()
             if not ids:
