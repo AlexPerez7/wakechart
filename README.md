@@ -91,7 +91,7 @@ cp -R docs/spoon-knife ../spoon-knife-roadmap
 wakechart -w ../spoon-knife-roadmap all --strict
 ```
 
-Open `../spoon-knife-roadmap/dist/spoon-knife.html#T002` in a browser to see the stylesheet deliverable.
+Open `../spoon-knife-roadmap/dist/spoon-knife.html#T002` in a browser to see the stylesheet deliverable. The same roadmap is published at [alexperez7.github.io/wakechart/examples/spoon-knife](https://alexperez7.github.io/wakechart/examples/spoon-knife/), so you can try it without installing anything.
 
 ![Spoon-Knife deliverable detail showing its dependency, linked commit and changes by discipline](https://raw.githubusercontent.com/AlexPerez7/wakechart/main/docs/screenshots/deliverable.png)
 

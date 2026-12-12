@@ -1,4 +1,5 @@
-# Publishes wakechart's own roadmap (built from this repository's history) as the live demo.
+# Publishes wakechart's own roadmap (built from this repository's history) as the live demo,
+# plus the Spoon-Knife sample roadmap under /examples/spoon-knife/.
 name: Demo on GitHub Pages
 
 on:
@@ -26,6 +27,17 @@ jobs:
         with:
           fetch-depth: 0
       - uses: ./
+      # A second, unrelated repository: the sample roadmap of docs/spoon-knife (see the README).
+      - name: Prepare the Spoon-Knife example
+        shell: bash
+        run: |
+          git clone --quiet https://github.com/octocat/Spoon-Knife.git "$RUNNER_TEMP/Spoon-Knife"
+          cp -R docs/spoon-knife "$RUNNER_TEMP/spoon-knife-roadmap"
+      - uses: ./
+        with:
+          workspace: ${{ runner.temp }}/spoon-knife-roadmap
+          out: _site/examples/spoon-knife
+          strict: "true"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

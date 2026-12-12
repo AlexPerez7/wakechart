@@ -86,7 +86,7 @@ La GitHub Action y la integración con agentes están en el [README en inglés](
 
 ## Ejemplo de roadmap
 
-El ejemplo de Spoon-Knife agrupa tres commits reales en dos fases. Las instrucciones generan el visor en un espacio de trabajo separado. [Pasos para probar el ejemplo](README.md#sample-roadmap).
+El ejemplo de Spoon-Knife agrupa tres commits reales en dos fases. Las instrucciones generan el visor en un espacio de trabajo separado. [Pasos para probar el ejemplo](README.md#sample-roadmap) o [ábrelo en vivo](https://alexperez7.github.io/wakechart/examples/spoon-knife/).
 
 ![Detalle de un entregable de Spoon-Knife con su dependencia, el commit enlazado y los cambios por disciplina](https://raw.githubusercontent.com/AlexPerez7/wakechart/main/docs/screenshots/deliverable.png)
 
