@@ -620,6 +620,7 @@ FAVICON = ("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox
            "%3Cpath d='M31 44h52M50 72h61M31 100h43' fill='none' stroke='%237cc6f2' stroke-width='12' stroke-linecap='round'/%3E"
            "%3Cpath d='M94 24v96' fill='none' stroke='%23ff6b38' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E")
 DESCRIPTION_MAX = 200
+VIEWER_TITLE = "<title>wakechart</title>\n"  # first line of the viewer, kept in the fragment
 
 
 def standalone_head(project: dict, lang: str) -> str:
@@ -666,7 +667,8 @@ def build(ws: Workspace, pid: str, out_dir: Path | None = None, index: bool = Fa
     dest.mkdir(parents=True, exist_ok=True)
     lang = roadmap["project"].get("lang", "en")
     name = "index" if index else pid
-    write_text(dest / f"{name}.html", standalone_head(roadmap["project"], lang) + page + "\n</body>\n</html>\n")
+    body = page.replace(VIEWER_TITLE, "", 1)  # the standalone head already has the title
+    write_text(dest / f"{name}.html", standalone_head(roadmap["project"], lang) + body + "\n</body>\n</html>\n")
     write_text(dest / f"{pid}.fragment.html", page)
     save_json(dest / f"{pid}.bundle.json", bundle)
     out(f"{pid}: {stats['classified']}/{stats['total']} commits classified -> {dest / (name + '.html')}")

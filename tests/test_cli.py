@@ -77,6 +77,9 @@ class WakechartTest(unittest.TestCase):
         self.assertIn('<meta property="og:description"', head)
         self.assertIn('<link rel="icon" href="data:image/svg+xml,', head)
         self.assertNotIn("<script>alert(1)", head)
+        self.assertEqual(page.count("<title>"), 1, "the standalone page has a single title")
+        fragment = (self.ws / "dist" / "demo.fragment.html").read_text(encoding="utf-8")
+        self.assertTrue(fragment.startswith("<title>wakechart</title>"), "the fragment keeps its fallback title")
         desc = head.split('<meta name="description" content="')[1].split('"')[0]
         self.assertLessEqual(len(desc), 400)
         self.assertTrue(desc.endswith("…"))
