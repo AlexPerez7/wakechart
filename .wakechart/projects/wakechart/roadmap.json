@@ -511,14 +511,18 @@
    "id": "T029",
    "phase": "F7",
    "team": "ship",
-   "status": "committed",
+   "status": "done",
    "priority": "medium",
    "title": "Metadatos de PyPI y de la página publicada (puntos 49 y 50)",
-   "scope": "Descripción y classifiers en pyproject.toml, URLs de documentación y demo, y favicon, meta description y Open Graph en el visor con valores escapados.",
-   "done_when": "La página generada lleva metadatos y twine check pasa.",
+   "scope": "Descripción y classifiers en pyproject.toml, URLs de documentación y demo, y favicon, meta description y Open Graph en el visor con valores escapados. El Changelog de PyPI queda para T031, cuando exista CHANGELOG.md.",
+   "done_when": "La página generada lleva metadatos escapados y pyproject.toml declara descripción, classifiers y URLs.",
    "source": "mejoras.md",
    "depends": [
     "T028"
+   ],
+   "verification": "Pasaron 35 pruebas. test_page_has_escaped_metadata (tests/test_cli.py) falla sin el arreglo: comprueba título, description, og:title, og:description y favicon, el escapado de comillas y etiquetas, y el recorte a 200 caracteres. Revisada la cabecera de la página real del roadmap. pyproject.toml se leyó con tomllib. No se ejecutó twine check: pip no está disponible en este entorno; lo ejecuta publish.yml al etiquetar.",
+   "commits": [
+    "e1ff6a7"
    ]
   },
   {

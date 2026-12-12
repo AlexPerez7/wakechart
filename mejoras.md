@@ -8,7 +8,7 @@ Los 24 hallazgos de esta revisión están marcados como resueltos. Las mejoras p
 
 Los puntos 25-41 vienen de una revisión de diseño y UX del visor (2026-11-30, sobre una captura del propio roadmap) y están resueltos en la fase F6 (T022-T027).
 
-Los puntos 42-57 vienen de una revisión de la presentación pública y la calidad (2026-12-12) y están pendientes de planificar.
+Los puntos 42-57 vienen de una revisión de la presentación pública y la calidad (2026-12-12) y están planificados en la fase F7 (T028-T032).
 
 ## Bugs (reproducidos)
 
@@ -313,24 +313,32 @@ La barra lateral (`#brand`) y el título (`#pname`) muestran el mismo nombre.
 
 ## Presentación pública y calidad (revisión general)
 
-Revisión del 2026-12-12 (commit `d695da9`, versión 0.3.0) del README, `pyproject.toml`, la Action, el CI y el visor publicado. Pendiente de planificar. Ordenada por impacto.
+Revisión del 2026-12-12 (commit `d695da9`, versión 0.3.0) del README, `pyproject.toml`, la Action, el CI y el visor publicado. Planificados en la fase F7. Ordenada por impacto.
 
 ### 42. El README no plantea el problema
+
+**Resuelto en T028 (`0663307`).** Frase sobre el problema antes de «What you get» en los dos README.
 
 El titular dice qué hace la herramienta, pero no para quién ni por qué. El visitante tiene que deducirlo.
 **Arreglo:** una frase antes de «What you get» / «Qué incluye». Por ejemplo: «Your Git history already records what shipped; wakechart turns it into a roadmap you don't have to keep in sync by hand, and your AI agent keeps it current.»
 
 ### 43. Sin badges
 
+**Resuelto en T028 (`0663307`).** Fila de badges (PyPI, CI, versiones de Python y licencia) en los dos README.
+
 No hay indicadores de versión en PyPI, estado del CI, licencia ni versiones de Python.
 **Arreglo:** una fila de badges bajo los enlaces de la cabecera, en los dos README.
 
 ### 44. Viñetas repetidas en «What you get»
 
+**Resuelto en T028 (`0663307`).** Las dos viñetas se fusionaron en «Ready to share».
+
 «Ready to share» y «A portable result» dicen casi lo mismo (igual en el README en español).
 **Arreglo:** fusionarlas y dejar 6 viñetas.
 
 ### 45. La Action se recomienda con `@main`
+
+**Resuelto en T028 (`0663307`).** El README recomienda `@v0.3.0` y explica por qué fijar la versión. Una etiqueta móvil `v0` queda como opción futura.
 
 El README usa `uses: AlexPerez7/wakechart@main`, así que cualquier cambio en `main` llega a los usuarios sin aviso.
 **Arreglo:** recomendar `@v0.3.0` o mantener una etiqueta móvil `v0` que se actualice en cada versión (puede hacerlo `publish.yml`).
@@ -352,10 +360,14 @@ El inicio rápido termina con todos los commits en «Unsorted history» y la pet
 
 ### 49. Metadatos de PyPI incompletos
 
+**Resuelto en T029 (`e1ff6a7`).** Descripción alineada con el titular, classifiers de Python 3.9-3.13 y de sistema operativo, y URLs `Documentation` y `Demo`. El `Changelog` queda para T031.
+
 La `description` de `pyproject.toml` no coincide con el titular del README. Faltan los classifiers de versiones de Python y `Operating System :: OS Independent`, y las URLs `Documentation`/`Demo` y `Changelog`.
 **Arreglo:** alinear la descripción con el titular y añadir los classifiers y las URLs.
 
 ### 50. La página publicada no tiene metadatos
+
+**Resuelto en T029 (`e1ff6a7`).** La página lleva título, `meta description`, Open Graph, `twitter:card` y favicon SVG en línea, con valores escapados.
 
 `template.html` no tiene favicon, `meta description` ni etiquetas Open Graph. Un enlace de Pages (incluida la demo) se comparte sin vista previa.
 **Arreglo:** favicon en línea (SVG del logo), `meta description` y `og:title`/`og:description` generados con el nombre del proyecto. Los valores deben pasar por el escapado.
@@ -366,6 +378,8 @@ No hay `CHANGELOG.md` (ya hay cuatro versiones) ni plantillas de issues. Este ar
 **Arreglo:** `CHANGELOG.md` con las versiones 0.1.0–0.3.0, `.github/ISSUE_TEMPLATE/` y mover `mejoras.md` a `docs/` actualizando la referencia de `AGENTS.md`.
 
 ### 52. `GH_TOKEN` no está documentado
+
+**Resuelto en T028 (`0663307`).** El README menciona `GITHUB_TOKEN` y `GH_TOKEN`.
 
 `github_get` acepta `GITHUB_TOKEN` o `GH_TOKEN`, pero el README solo menciona el primero.
 **Arreglo:** mencionar los dos.
