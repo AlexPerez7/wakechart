@@ -529,15 +529,16 @@
    "id": "T030",
    "phase": "F7",
    "team": "core",
-   "status": "in_progress",
+   "status": "done",
    "priority": "medium",
    "title": "CI del visor, límite de GitHub y Python 3.9 (puntos 53, 54 y 55)",
-   "scope": "Ejecutar viewer_checks.js en CI con Chrome del runner, avisar al alcanzar GITHUB_MAX_PAGES y decidir el mínimo de Python.",
-   "done_when": "El CI ejecuta las comprobaciones del navegador y el límite genera un aviso con prueba.",
+   "scope": "Ejecutar viewer_checks.js en CI con el Chrome del runner, avisar al alcanzar GITHUB_MAX_PAGES y mantener Python 3.9 probándolo también en Linux con el contenedor oficial.",
+   "done_when": "El CI ejecuta las comprobaciones del navegador, el límite genera un aviso con prueba y Python 3.9 se prueba en Linux.",
    "source": "mejoras.md",
-   "verification": "Pasaron 36 pruebas. test_github_import_warns_when_it_reaches_the_page_limit falla sin el arreglo y comprueba que no hay aviso con una importación normal. Falta verificar que el job de Ubuntu ejecuta viewer_checks.js con /usr/bin/google-chrome (no hay Chrome en el entorno local) y decidir el mínimo de Python (punto 55).",
+   "verification": "Pasaron 36 pruebas. test_github_import_warns_when_it_reaches_the_page_limit falla sin el arreglo y comprueba que una importación normal no avisa. En el CI (ejecución tras 64c378c) todos los jobs pasaron: en Ubuntu test_viewer_navigation_storage_and_dates se ejecutó y dio ok (antes se omitía) y test-python39-linux ejecutó la suite con python:3.9. Decisión del usuario: se mantiene Python 3.9 como mínimo.",
    "commits": [
-    "469b29f"
+    "469b29f",
+    "64c378c"
    ]
   },
   {

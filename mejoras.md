@@ -386,15 +386,21 @@ No hay `CHANGELOG.md` (ya hay cuatro versiones) ni plantillas de issues. Este ar
 
 ### 53. Las comprobaciones del visor no corren en CI
 
+**Resuelto en T030 (`469b29f`).** En el job de Ubuntu del CI, `viewer_checks.js` se ejecuta con el Chrome del runner (`WAKECHART_TEST_CHROMIUM`, y `--no-sandbox` solo en el CI). Verificado: el test pasa en el CI.
+
 `tests/viewer_checks.js` necesita `WAKECHART_TEST_CHROMIUM`. El CI no la define, así que el test se omite y solo se comprueba que el script parsea.
 **Arreglo:** en el job de Ubuntu, apuntar `WAKECHART_TEST_CHROMIUM` al Chrome preinstalado del runner y ejecutar la suite.
 
 ### 54. La importación de GitHub se corta en silencio
 
+**Resuelto en T030 (`469b29f`).** `github_items` avisa con un `warning` al alcanzar el límite de páginas. No se usa la cabecera `Link`.
+
 `GITHUB_MAX_PAGES = 10` limita a 1000 milestones o issues sin avisar, y el final se detecta con `len(chunk) < 100`.
 **Arreglo:** warning al llegar al tope. Opcionalmente, seguir la cabecera `Link`.
 
 ### 55. Python 3.9 no se prueba en Linux
+
+**Resuelto en T030 (`64c378c`).** Se mantiene Python 3.9. El job `test-python39-linux` lo prueba en Linux con la imagen oficial `python:3.9`.
 
 La matriz excluye 3.9 en `ubuntu-latest`, y 3.9 ya no tiene soporte oficial.
 **Arreglo:** subir el mínimo a 3.10, o probar 3.9 en Linux con un contenedor.
