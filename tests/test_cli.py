@@ -172,6 +172,23 @@ class WakechartTest(unittest.TestCase):
         html = (self.ws / "dist" / "demo.html").read_text(encoding="utf-8")
         self.assertNotIn("<b>Sin hito</b>", html)
 
+    def test_github_import_warns_when_it_reaches_the_page_limit(self):
+        def full_pages(path):
+            if "/milestones" in path:
+                return [{"number": n, "title": f"m{n}"} for n in range(100)]
+            return []
+        messages = []
+        with patch.object(cli, "github_get", side_effect=full_pages), patch.object(cli, "GITHUB_MAX_PAGES", 2):
+            snapshot = cli.github_snapshot("o/r", messages.append)
+        self.assertEqual(len(snapshot["milestones"]), 200)
+        self.assertEqual(len(messages), 1)
+        self.assertIn("stopped after 200 items", messages[0])
+        self.assertIn("/repos/o/r/milestones", messages[0])
+        messages.clear()
+        with patch.object(cli, "github_get", side_effect=self.github_fixture):
+            cli.github_snapshot("o/r", messages.append)
+        self.assertEqual(messages, [])
+
     def test_github_failure_keeps_previous_snapshot_and_bad_repo_is_rejected(self):
         wake("-w", str(self.ws), "new", "demo", str(self.repo))
         pj = self.ws / "projects" / "demo" / "project.json"
@@ -647,6 +664,7 @@ class WakechartTest(unittest.TestCase):
         page.write_text(html.replace("</body>", f"<script>{script}</script></body>"), encoding="utf-8")
         result = subprocess.run(
             [os.environ["WAKECHART_TEST_CHROMIUM"], "--headless", "--disable-gpu", "--disable-background-networking",
+             *(["--no-sandbox"] if os.environ.get("WAKECHART_TEST_NO_SANDBOX") else []),
              f"--user-data-dir={self.ws / 'chromium'}", "--window-size=1400,900", "--virtual-time-budget=1500", "--dump-dom",
              page.as_uri() + "#T001"],
             capture_output=True, check=True, timeout=30, encoding="utf-8", errors="replace",

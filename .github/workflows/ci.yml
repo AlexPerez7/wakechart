@@ -26,6 +26,10 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: python -m pip install .
       - run: python -m unittest discover -s tests -v
+        env:
+          # Browser checks (tests/viewer_checks.js) run only on Linux, with the runner's Chrome.
+          WAKECHART_TEST_CHROMIUM: ${{ matrix.os == 'ubuntu-latest' && '/usr/bin/google-chrome' || '' }}
+          WAKECHART_TEST_NO_SANDBOX: ${{ matrix.os == 'ubuntu-latest' && '1' || '' }}
 
   viewer:
     runs-on: ubuntu-latest

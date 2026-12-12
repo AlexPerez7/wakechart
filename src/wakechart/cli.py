@@ -201,23 +201,25 @@ def github_get(path: str) -> list:
         return json.loads(response.read().decode("utf-8"))
 
 
-def github_items(path: str) -> list[dict]:
+def github_items(path: str, out=print) -> list[dict]:
     items: list[dict] = []
     for page in range(1, GITHUB_MAX_PAGES + 1):
         chunk = github_get(f"{path}{'&' if '?' in path else '?'}per_page=100&page={page}")
         items.extend(chunk)
         if len(chunk) < 100:
             break
+    else:
+        out(f"  warning: GitHub import stopped after {len(items)} items from {path.split('?')[0]}; later ones are not imported")
     return items
 
 
-def github_snapshot(repo: str) -> dict:
+def github_snapshot(repo: str, out=print) -> dict:
     """Open milestones and open issues (pull requests excluded) of a GitHub repository."""
     milestones = [{"number": m["number"], "title": m["title"], "description": m.get("description") or "",
                    "due_on": m.get("due_on"), "url": m.get("html_url", "")}
-                  for m in github_items(f"/repos/{repo}/milestones?state=open&sort=due_on")]
+                  for m in github_items(f"/repos/{repo}/milestones?state=open&sort=due_on", out)]
     issues = []
-    for i in github_items(f"/repos/{repo}/issues?state=open"):
+    for i in github_items(f"/repos/{repo}/issues?state=open", out):
         if "pull_request" in i:
             continue
         milestone = i.get("milestone") or {}
@@ -366,7 +368,7 @@ def extract(ws: Workspace, pid: str, out=print) -> dict:
         if not isinstance(repo_name, str) or not GITHUB_REPO_RE.match(repo_name):
             raise WakeError("github.repo in project.json must look like owner/name")
         try:
-            github = github_snapshot(repo_name)
+            github = github_snapshot(repo_name, out)
         except (urllib.error.URLError, OSError, ValueError, KeyError) as error:
             out(f"  warning: GitHub issues not refreshed ({error})")
             previous = old.get("github")
