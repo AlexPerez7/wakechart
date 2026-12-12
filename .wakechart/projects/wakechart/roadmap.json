@@ -520,9 +520,10 @@
    "depends": [
     "T028"
    ],
-   "verification": "Pasaron 35 pruebas. test_page_has_escaped_metadata (tests/test_cli.py) falla sin el arreglo: comprueba título, description, og:title, og:description y favicon, el escapado de comillas y etiquetas, y el recorte a 200 caracteres. Revisada la cabecera de la página real del roadmap. pyproject.toml se leyó con tomllib. No se ejecutó twine check: pip no está disponible en este entorno; lo ejecuta publish.yml al etiquetar.",
+   "verification": "Pasaron 35 pruebas. test_page_has_escaped_metadata (tests/test_cli.py) falla sin el arreglo: comprueba título, description, og:title, og:description y favicon, el escapado de comillas y etiquetas, y el recorte a 200 caracteres. Revisada la cabecera de la página real del roadmap. pyproject.toml se leyó con tomllib. No se ejecutó twine check: pip no está disponible en este entorno; lo ejecuta publish.yml al etiquetar. 61d8fd9 corrige un resto: la página autónoma llevaba dos etiquetas title (la de la cabecera y la del visor). La prueba falla sin el arreglo y comprueba que el fragmento conserva la suya.",
    "commits": [
-    "e1ff6a7"
+    "e1ff6a7",
+    "61d8fd9"
    ]
   },
   {
