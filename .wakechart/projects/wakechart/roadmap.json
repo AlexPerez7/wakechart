@@ -59,6 +59,11 @@
    "id": "F6",
    "name": "Experiencia del visor",
    "goal": "Hacer el Gantt legible en proyectos cortos y largos, y mejorar la navegación, la cabecera y la accesibilidad del visor (fuente: mejoras.md, puntos 25-41)."
+  },
+  {
+   "id": "F7",
+   "name": "Presentación pública y calidad",
+   "goal": "Mejorar el README, los metadatos y la confianza de cara al público, y cerrar huecos de CI y robustez (fuente: mejoras.md, puntos 42-57)."
   }
  ],
  "deliverables": [
@@ -486,6 +491,71 @@
     "e3a77d3",
     "3e62a64"
    ]
+  },
+  {
+   "id": "T028",
+   "phase": "F7",
+   "team": "ship",
+   "status": "done",
+   "priority": "medium",
+   "title": "README: problema, badges, Action fijada y token (puntos 42, 43, 44, 45 y 52)",
+   "scope": "Frase que plantea el problema, fila de badges, viñetas fusionadas, Action recomendada con @v0.3.0 y mención de GH_TOKEN, en los dos README.",
+   "done_when": "El README explica el problema arriba, muestra los badges y no recomienda @main.",
+   "source": "mejoras.md",
+   "verification": "Pasaron las 34 pruebas. Revisión manual del diff de README.md y README.es.md. Los badges se comprobarán en GitHub tras el push.",
+   "commits": [
+    "0663307"
+   ]
+  },
+  {
+   "id": "T029",
+   "phase": "F7",
+   "team": "ship",
+   "status": "committed",
+   "priority": "medium",
+   "title": "Metadatos de PyPI y de la página publicada (puntos 49 y 50)",
+   "scope": "Descripción y classifiers en pyproject.toml, URLs de documentación y demo, y favicon, meta description y Open Graph en el visor con valores escapados.",
+   "done_when": "La página generada lleva metadatos y twine check pasa.",
+   "source": "mejoras.md",
+   "depends": [
+    "T028"
+   ]
+  },
+  {
+   "id": "T030",
+   "phase": "F7",
+   "team": "core",
+   "status": "committed",
+   "priority": "medium",
+   "title": "CI del visor, límite de GitHub y Python 3.9 (puntos 53, 54 y 55)",
+   "scope": "Ejecutar viewer_checks.js en CI con Chrome del runner, avisar al alcanzar GITHUB_MAX_PAGES y decidir el mínimo de Python.",
+   "done_when": "El CI ejecuta las comprobaciones del navegador y el límite genera un aviso con prueba.",
+   "source": "mejoras.md"
+  },
+  {
+   "id": "T031",
+   "phase": "F7",
+   "team": "ship",
+   "status": "committed",
+   "priority": "low",
+   "title": "Reorganizar documentación y archivos del repositorio (puntos 46, 47, 48 y 51)",
+   "scope": "README en español completo o reducido, referencia movida a docs/, ejemplo de antes y después, CHANGELOG.md, plantillas de issues y mejoras.md en docs/.",
+   "done_when": "Los README son cortos, la referencia está en docs/ y no quedan enlaces rotos.",
+   "source": "mejoras.md",
+   "depends": [
+    "T028"
+   ]
+  },
+  {
+   "id": "T032",
+   "phase": "F7",
+   "team": "core",
+   "status": "provisional",
+   "priority": "low",
+   "title": "Comando status y demo con varios proyectos (puntos 56 y 57)",
+   "scope": "Comando de diagnóstico de commits sin clasificar y estimaciones vencidas, y demo en vivo con más de un proyecto.",
+   "done_when": "Pendiente de decisión del usuario.",
+   "source": "mejoras.md"
   }
  ],
  "notes": [
