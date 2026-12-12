@@ -345,15 +345,21 @@ El README usa `uses: AlexPerez7/wakechart@main`, así que cualquier cambio en `m
 
 ### 46. El README en español está incompleto y desordenado
 
+**Resuelto en T031 (`1542cac`).** El README en español es un resumen con inicio rápido, «antes y después», ejemplo y enlaces a la referencia. Los párrafos técnicos que repetía quedaron solo en `docs/reference.md`.
+
 Remite al inglés para comandos, Action y agentes, pero incluye párrafos técnicos sueltos (`merges`, `session_scope`, ruta crítica, versiones) antes del ejemplo.
 **Arreglo:** traducirlo entero o reducirlo a propuesta + instalación + inicio rápido + ejemplo, y llevar los detalles a la referencia (punto 47).
 
 ### 47. El README en inglés mezcla guía y referencia
 
+**Resuelto en T031 (`1542cac`).** Comandos, archivos, importación de GitHub y reconstrucción de fechas pasaron a `docs/reference.md`. El README bajó de 222 a 152 líneas.
+
 Tiene 222 líneas. Comandos, formato de archivos, merges, importación de GitHub y reconstrucción de fechas son referencia.
 **Arreglo:** dejar en el README la propuesta, la demo, la instalación, el inicio rápido y los agentes. Mover la referencia a `docs/` con enlaces desde el README.
 
 ### 48. Falta el «antes y después» en el inicio rápido
+
+**Resuelto en T031 (`1542cac`).** El inicio rápido explica qué cambia cuando el agente escribe el roadmap y enlaza a la demo.
 
 El inicio rápido termina con todos los commits en «Unsorted history» y la petición al agente, sin mostrar el resultado.
 **Arreglo:** una línea o captura que muestre el roadmap ya organizado por el agente.
@@ -373,6 +379,8 @@ La `description` de `pyproject.toml` no coincide con el titular del README. Falt
 **Arreglo:** favicon en línea (SVG del logo), `meta description` y `og:title`/`og:description` generados con el nombre del proyecto. Los valores deben pasar por el escapado.
 
 ### 51. Faltan archivos habituales del repositorio
+
+**Resuelto en T031 (`1542cac`).** Se añadieron `CHANGELOG.md` (versiones 0.1.0-0.3.0), `.github/ISSUE_TEMPLATE/` y la URL `Changelog` de PyPI. Este archivo está ahora en `docs/`.
 
 No hay `CHANGELOG.md` (ya hay cuatro versiones) ni plantillas de issues. Este archivo está en la raíz, en español, y casi todo está resuelto.
 **Arreglo:** `CHANGELOG.md` con las versiones 0.1.0–0.3.0, `.github/ISSUE_TEMPLATE/` y mover `mejoras.md` a `docs/` actualizando la referencia de `AGENTS.md`.

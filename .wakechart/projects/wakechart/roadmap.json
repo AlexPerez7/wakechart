@@ -282,7 +282,7 @@
    "scope": "Ordenar commits y etiquetas por instante real, conservar el orden en empates, admitir rutas no ASCII, usar origin/<ref> como alternativa en CI y rechazar refs que parezcan opciones.",
    "done_when": "Los commits con distintas zonas horarias, fechas iguales y rutas no ASCII se ordenan y clasifican correctamente. El dogfood funciona en un checkout de PR.",
    "verification": "tests/test_cli.py: test_mixed_timezones_sorted_by_instant, test_same_timestamp_keeps_commit_order, test_non_ascii_path_is_classified, test_refs_cannot_be_options, test_falls_back_to_origin_ref.",
-   "source": "mejoras.md",
+   "source": "docs/mejoras.md",
    "commits": [
     "c879beb"
    ]
@@ -297,7 +297,7 @@
    "scope": "Informar archivo, línea y columna de JSON inválido. Acumular errores de validación, escapar IDs y JSON, restringir repo_url a HTTP(S) y advertir sobre prefijos ambiguos.",
    "done_when": "Una ejecución informa los problemas de esquema y las entradas de usuario no producen traceback.",
    "verification": "tests/test_cli.py: test_bad_json_reports_position, test_validation_lists_every_problem, test_valid_roadmap_has_no_errors, test_embedded_json_cannot_break_out_of_script, test_ambiguous_hash_prefix_warns.",
-   "source": "mejoras.md",
+   "source": "docs/mejoras.md",
    "depends": [
     "T015"
    ],
@@ -315,7 +315,7 @@
    "scope": "Reglas sin distinción de mayúsculas, patrones **/ y opciones de merge skip, follow-parent y classify.",
    "done_when": "README.MD y pkg/tests/x.py se clasifican correctamente.",
    "verification": "tests/test_cli.py: test_default_disciplines_cover_case_and_nested_paths, test_extract_refreshes_legacy_discipline_cache, test_merge_policies_on_detached_pr_checkout. Pasaron 21 pruebas.",
-   "source": "mejoras.md",
+   "source": "docs/mejoras.md",
    "commits": [
     "b1263a3"
    ],
@@ -333,7 +333,7 @@
    "scope": "Consultar numstat solo para commits nuevos y analizar cada fecha una vez en resolve.",
    "done_when": "La segunda extracción de un repositorio grande es considerablemente más rápida.",
    "verification": "En Windows, con 5.000 commits y 8 archivos por commit, la mediana bajó de 2,955 s sin caché a 0,921 s con caché. Pasaron 23 pruebas. Pruebas: test_incremental_numstat_only_reads_uncached_commits y test_resolve_parses_each_commit_date_once.",
-   "source": "mejoras.md",
+   "source": "docs/mejoras.md",
    "commits": [
     "9e070ff"
    ],
@@ -351,7 +351,7 @@
    "scope": "Con --index, la portada enlaza todos los proyectos. build y all admiten --json y session_scope permite agrupar por autor.",
    "done_when": "La raíz de Pages funciona con varios proyectos y un agente puede leer los commits sin clasificar en JSON.",
    "verification": "Pasaron 26 pruebas. Una compilación local con las opciones de Pages sirvió la portada y ambos roadmaps por HTTP 200. Chromium mostró la explicación en ambos idiomas. Pruebas: test_multi_project_pages_index, test_json_build_reports_every_unclassified_commit_in_strict_mode y test_author_sessions_keep_same_name_authors_separate.",
-   "source": "mejoras.md",
+   "source": "docs/mejoras.md",
    "commits": [
     "8c3d63d"
    ]
@@ -366,7 +366,7 @@
    "scope": "Actualizar #ID al abrir, controlar el foco del modal, ocultar Equipos cuando esté vacío, informar errores de almacenamiento y usar la ascendencia de Git para las versiones.",
    "done_when": "Los enlaces se pueden copiar, el modal es accesible con teclado y las fechas y versiones son claras.",
    "verification": "Pasaron 28 pruebas con Chromium. Se verificaron enlaces, foco, equipos, fechas, cuota de almacenamiento y etiquetas en ramas distintas. Se revisó visualmente el modal en español.",
-   "source": "mejoras.md",
+   "source": "docs/mejoras.md",
    "commits": [
     "faedb77"
    ],
@@ -384,7 +384,7 @@
    "scope": "Ejecutar pruebas sin instalar el paquete y cubrir zonas horarias, límites de match, precedencia de hash, JSON inválido, varios proyectos y prefijos ambiguos.",
    "done_when": "python -m unittest discover -s tests funciona sin instalar el paquete.",
    "verification": "La suite cubre los casos indicados. Pasaron 30 pruebas con una prueba opcional de Chromium omitida. Pruebas pendientes incorporadas: test_match_date_bounds_are_inclusive_across_timezones y test_explicit_hash_takes_precedence_over_earlier_match_rule.",
-   "source": "mejoras.md",
+   "source": "docs/mejoras.md",
    "commits": [
     "c879beb",
     "6839801"
@@ -399,7 +399,7 @@
    "title": "Cambios rápidos de legibilidad (puntos 26, 33, 34 y 38)",
    "scope": "Etiquetas de barra por encima de las flechas, filtros de estado como chips con contador en la barra de herramientas, pestañas renombradas a «Agrupar: Fases | Equipos», etiquetas accesibles en los botones de icono y tamaño y contraste mínimos del texto.",
    "done_when": "Ninguna flecha tapa un título, los filtros se reconocen como filtros y el texto pequeño cumple WCAG AA.",
-   "source": "mejoras.md",
+   "source": "docs/mejoras.md",
    "verification": "Pasaron 34 pruebas con Edge. viewer_checks.js verifica chips con contador y filtro, leyenda no interactiva, etiqueta «Agrupar por», botones de icono con etiqueta y etiquetas de barra sobre las flechas. Revisado en una captura en español. El punto 35 ya estaba resuelto: expandir y contraer tenían title y aria-label.",
    "commits": [
     "0311b2b"
@@ -414,7 +414,7 @@
    "title": "Escala «Ajustar» y zoom (punto 25)",
    "scope": "Nueva escala que calcula la ventana a partir del rango de los entregables visibles, doble clic en una fase para ampliar su rango, Ctrl+rueda para zoom y arrastre para desplazar.",
    "done_when": "Un proyecto de pocas horas ocupa el ancho del Gantt sin cambiar de escala a mano.",
-   "source": "mejoras.md",
+   "source": "docs/mejoras.md",
    "verification": "Pasaron 34 pruebas con Edge. viewer_checks.js verifica que Fit es la escala por defecto, que la ventana cubre todos los entregables visibles, el zoom, el botón Ajustar, las escalas fijas y el doble clic en una fase. Revisado en una captura en español.",
    "commits": [
     "2d28729"
@@ -429,7 +429,7 @@
    "title": "Barras de fase y marcadores de commit (puntos 28 y 29)",
    "scope": "Las fases se dibujan como un corchete continuo con relleno de avance. Los entregables de duración menor a unos píxeles muestran un marcador por commit en lugar de una barra mínima.",
    "done_when": "Las fases se leen como un rango y ningún entregable aparenta durar «1 min».",
-   "source": "mejoras.md",
+   "source": "docs/mejoras.md",
    "depends": [
     "T023"
    ],
@@ -447,7 +447,7 @@
    "title": "Cabecera, KPIs y actividad reciente (puntos 30, 31 y 32)",
    "scope": "Barra segmentada por fases y siguiente entregable en la cabecera, indicadores visuales en todos los KPIs con estado de proyecto completado, y actividad con chip de entregable, tiempo relativo y enlace al commit.",
    "done_when": "La cabecera no tiene espacio vacío y cada commit reciente lleva a su entregable.",
-   "source": "mejoras.md",
+   "source": "docs/mejoras.md",
    "verification": "Pasaron 34 pruebas con Edge. viewer_checks.js verifica el indicador visual de cada KPI, un segmento por fase, el siguiente entregable, el estado de proyecto completado, el chip de entregable y el enlace al commit en la actividad, y el tiempo relativo. Revisado en una captura en español.",
    "commits": [
     "49c95b3"
@@ -462,7 +462,7 @@
    "title": "Navegación: dependencias, atajos y columna de títulos (puntos 27, 36 y 37)",
    "scope": "Resaltar la cadena de dependencias del entregable bajo el cursor o seleccionado, atajos de teclado (/, +, -, T, flechas, E, C) y columna de títulos redimensionable y persistente.",
    "done_when": "Se puede recorrer el Gantt sin ratón y los títulos largos se leen completos.",
-   "source": "mejoras.md",
+   "source": "docs/mejoras.md",
    "depends": [
     "T022"
    ],
@@ -480,7 +480,7 @@
    "title": "Tema manual, marca y panel de detalle (puntos 39, 40 y 41)",
    "scope": "Selector de tema claro u oscuro junto al idioma, logotipo en la barra lateral en lugar del nombre repetido y detalle del entregable en un panel lateral en lugar de un modal.",
    "done_when": "El tema se elige y se recuerda, y el detalle convive con el Gantt.",
-   "source": "mejoras.md",
+   "source": "docs/mejoras.md",
    "depends": [
     "T024"
    ],
@@ -501,7 +501,7 @@
    "title": "README: problema, badges, Action fijada y token (puntos 42, 43, 44, 45 y 52)",
    "scope": "Frase que plantea el problema, fila de badges, viñetas fusionadas, Action recomendada con @v0.3.0 y mención de GH_TOKEN, en los dos README.",
    "done_when": "El README explica el problema arriba, muestra los badges y no recomienda @main.",
-   "source": "mejoras.md",
+   "source": "docs/mejoras.md",
    "verification": "Pasaron las 34 pruebas. Revisión manual del diff de README.md y README.es.md. Los badges se comprobarán en GitHub tras el push.",
    "commits": [
     "0663307"
@@ -516,7 +516,7 @@
    "title": "Metadatos de PyPI y de la página publicada (puntos 49 y 50)",
    "scope": "Descripción y classifiers en pyproject.toml, URLs de documentación y demo, y favicon, meta description y Open Graph en el visor con valores escapados. El Changelog de PyPI queda para T031, cuando exista CHANGELOG.md.",
    "done_when": "La página generada lleva metadatos escapados y pyproject.toml declara descripción, classifiers y URLs.",
-   "source": "mejoras.md",
+   "source": "docs/mejoras.md",
    "depends": [
     "T028"
    ],
@@ -534,7 +534,7 @@
    "title": "CI del visor, límite de GitHub y Python 3.9 (puntos 53, 54 y 55)",
    "scope": "Ejecutar viewer_checks.js en CI con el Chrome del runner, avisar al alcanzar GITHUB_MAX_PAGES y mantener Python 3.9 probándolo también en Linux con el contenedor oficial.",
    "done_when": "El CI ejecuta las comprobaciones del navegador, el límite genera un aviso con prueba y Python 3.9 se prueba en Linux.",
-   "source": "mejoras.md",
+   "source": "docs/mejoras.md",
    "verification": "Pasaron 36 pruebas. test_github_import_warns_when_it_reaches_the_page_limit falla sin el arreglo y comprueba que una importación normal no avisa. En el CI (ejecución tras 64c378c) todos los jobs pasaron: en Ubuntu test_viewer_navigation_storage_and_dates se ejecutó y dio ok (antes se omitía) y test-python39-linux ejecutó la suite con python:3.9. Decisión del usuario: se mantiene Python 3.9 como mínimo.",
    "commits": [
     "469b29f",
@@ -545,14 +545,18 @@
    "id": "T031",
    "phase": "F7",
    "team": "ship",
-   "status": "committed",
+   "status": "done",
    "priority": "low",
    "title": "Reorganizar documentación y archivos del repositorio (puntos 46, 47, 48 y 51)",
-   "scope": "README en español completo o reducido, referencia movida a docs/, ejemplo de antes y después, CHANGELOG.md, plantillas de issues y mejoras.md en docs/.",
+   "scope": "README en inglés con la referencia movida a docs/reference.md, README en español reducido a un resumen con enlaces, ejemplo de antes y después, CHANGELOG.md, plantillas de issues y mejoras.md en docs/.",
    "done_when": "Los README son cortos, la referencia está en docs/ y no quedan enlaces rotos.",
-   "source": "mejoras.md",
+   "source": "docs/mejoras.md",
    "depends": [
     "T028"
+   ],
+   "verification": "Pasaron 36 pruebas. Un script comprobó los enlaces relativos y las anclas de README.md, README.es.md, CHANGELOG.md, AGENTS.md y docs/*.md: 0 problemas. README.md pasó de 222 a 152 líneas y README.es.md de 88 a 95 (más navegable: antes mezclaba párrafos técnicos duplicados). El contenido de los párrafos retirados del README en español sigue en docs/reference.md. Incluye la URL Changelog de PyPI, pendiente en T029.",
+   "commits": [
+    "1542cac"
    ]
   },
   {
@@ -564,7 +568,7 @@
    "title": "Comando status y demo con varios proyectos (puntos 56 y 57)",
    "scope": "Comando de diagnóstico de commits sin clasificar y estimaciones vencidas, y demo en vivo con más de un proyecto.",
    "done_when": "Pendiente de decisión del usuario.",
-   "source": "mejoras.md"
+   "source": "docs/mejoras.md"
   }
  ],
  "notes": [
