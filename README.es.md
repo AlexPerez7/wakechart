@@ -13,6 +13,15 @@
   <a href="#inicio-rápido">Inicio rápido</a>
 </p>
 
+<p align="center">
+  <a href="https://pypi.org/project/wakechart/"><img src="https://img.shields.io/pypi/v/wakechart" alt="PyPI version"></a>
+  <a href="https://github.com/AlexPerez7/wakechart/actions/workflows/ci.yml"><img src="https://github.com/AlexPerez7/wakechart/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
+  <a href="https://pypi.org/project/wakechart/"><img src="https://img.shields.io/pypi/pyversions/wakechart" alt="Supported Python versions"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/pypi/l/wakechart" alt="MIT license"></a>
+</p>
+
+Tu historial de Git ya registra lo que se entregó. wakechart lo convierte en un roadmap que no tienes que sincronizar a mano, y tu agente de IA lo mantiene al día.
+
 wakechart combina los commits, etiquetas y ramas de un repositorio con un roadmap en JSON. El resultado es un Gantt interactivo en un archivo HTML que puedes abrir localmente o publicar en GitHub Pages.
 
 ![Visor de wakechart con el Gantt semanal, el progreso por fases y los commits recientes](https://raw.githubusercontent.com/AlexPerez7/wakechart/main/docs/screenshots/gantt.png)
@@ -22,8 +31,7 @@ wakechart combina los commits, etiquetas y ramas de un repositorio con un roadma
 - **Un roadmap basado en Git.** Organiza los commits en fases y entregables con enlaces al historial.
 - **Una línea de tiempo para lo terminado y lo planificado.** Consulta sesiones reconstruidas, estimaciones, dependencias y progreso.
 - **Distintas vistas del proyecto.** Explora equipos, versiones y notas, filtra entregables y revisa los commits sin clasificar.
-- **Listo para compartir.** El visor sigue el tema claro u oscuro del sistema y permite imprimir un resumen del proyecto.
-- **Un resultado fácil de compartir.** Abre el HTML autónomo o publícalo con la GitHub Action incluida.
+- **Listo para compartir.** Envía un único HTML autónomo o publícalo con la GitHub Action incluida. El visor sigue el tema claro u oscuro del sistema y permite imprimir un resumen del proyecto.
 - **Un flujo compatible con agentes.** Usa las instrucciones incluidas con Codex, Claude Code o Gemini CLI, o edita el roadmap a mano.
 - **Español e inglés.** Cambia el idioma desde el visor. Solo necesitas Python 3.9+ y Git para ejecutar la herramienta.
 

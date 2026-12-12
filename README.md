@@ -13,6 +13,15 @@
   <a href="#quick-start">Quick start</a>
 </p>
 
+<p align="center">
+  <a href="https://pypi.org/project/wakechart/"><img src="https://img.shields.io/pypi/v/wakechart" alt="PyPI version"></a>
+  <a href="https://github.com/AlexPerez7/wakechart/actions/workflows/ci.yml"><img src="https://github.com/AlexPerez7/wakechart/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
+  <a href="https://pypi.org/project/wakechart/"><img src="https://img.shields.io/pypi/pyversions/wakechart" alt="Supported Python versions"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/pypi/l/wakechart" alt="MIT license"></a>
+</p>
+
+Your Git history already records what shipped. wakechart turns it into a roadmap you don't have to keep in sync by hand, and your AI agent keeps it current.
+
 wakechart reads your repository’s commits, tags and branches and combines them with a roadmap you maintain in JSON. It produces an interactive Gantt chart in a single HTML file that you can open locally or publish on GitHub Pages.
 
 ![wakechart viewer showing the weekly Gantt, phase progress and recent commits](https://raw.githubusercontent.com/AlexPerez7/wakechart/main/docs/screenshots/gantt.png)
@@ -22,8 +31,7 @@ wakechart reads your repository’s commits, tags and branches and combines them
 - **A roadmap grounded in Git.** Group commits into phases and deliverables, with links to the underlying history.
 - **A timeline for completed and planned work.** Explore reconstructed commit sessions, estimates, dependencies and progress in an interactive Gantt chart.
 - **A clear view of change.** Browse teams, releases and notes, filter deliverables and inspect unclassified commits.
-- **Ready to share.** The viewer follows your system's light or dark setting and can print a concise project summary.
-- **A portable result.** Share a standalone HTML page or publish it automatically with the included GitHub Action.
+- **Ready to share.** Send one standalone HTML page or publish it automatically with the included GitHub Action. The viewer follows your system's light or dark setting and can print a concise project summary.
 - **An agent-friendly workflow.** Use the included prompts with Codex, Claude Code, Gemini CLI or edit the roadmap yourself.
 - **English and Spanish.** Switch languages in the viewer. Python 3.9+ and Git are the only runtime requirements.
 
@@ -113,7 +121,7 @@ Optionally import open GitHub work as planned deliverables. Add the repository t
 { "github": { "repo": "owner/name" } }
 ```
 
-`wakechart extract` (and `all`) then reads open milestones and open issues (pull requests excluded) from the GitHub REST API using only the standard library. Public repositories need no token; set `GITHUB_TOKEN` for private ones or higher rate limits. The token is only sent to `api.github.com`.
+`wakechart extract` (and `all`) then reads open milestones and open issues (pull requests excluded) from the GitHub REST API using only the standard library. Public repositories need no token; set `GITHUB_TOKEN` (or `GH_TOKEN`) for private ones or higher rate limits. The token is only sent to `api.github.com`.
 
 At build time each milestone becomes a phase (`gh-m<number>`) and each of its issues a `committed` deliverable `GH<number>`. Issues without a milestone go to a `gh-backlog` phase as `provisional`. Nothing is written to `roadmap.json`, and imports count in the progress total. To track an issue yourself, set `"issue": 12` on a deliverable: it gets a link to the issue and is not imported twice. If GitHub cannot be reached, extraction warns and keeps the previous snapshot.
 
@@ -189,7 +197,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0        # the full history, not the last commit
-      - uses: AlexPerez7/wakechart@main
+      - uses: AlexPerez7/wakechart@v0.3.0
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
@@ -197,7 +205,7 @@ jobs:
         uses: actions/deploy-pages@v4
 ```
 
-Inputs: `workspace` (default `.wakechart`), `project`, `out` (default `_site`), `strict`, `python-version`.
+Pin a release tag as above so changes on `main` never reach your workflow unannounced. Inputs: `workspace` (default `.wakechart`), `project`, `out` (default `_site`), `strict`, `python-version`.
 
 ## AI agents
 
