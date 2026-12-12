@@ -45,7 +45,7 @@ pipx install wakechart
 pip install wakechart
 ```
 
-PyPI provides version 0.3.0. To use the unreleased development version from GitHub `main`:
+PyPI provides version 0.4.0. To use the unreleased development version from GitHub `main`:
 
 ```sh
 pipx install git+https://github.com/AlexPerez7/wakechart.git
@@ -129,7 +129,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0        # the full history, not the last commit
-      - uses: AlexPerez7/wakechart@v0.3.0
+      - uses: AlexPerez7/wakechart@v0.4.0
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

@@ -2,7 +2,7 @@
 
 Notable changes to wakechart, newest first. Versions follow the Git tags and PyPI releases. Details of each deliverable live in the project [roadmap](https://alexperez7.github.io/wakechart/).
 
-## Unreleased
+## 0.4.0 (2026-12-12)
 
 - README: states the problem, shows badges, recommends pinning the GitHub Action to a release tag and documents `GH_TOKEN`.
 - README restructured: command, file and date-reconstruction reference moved to [docs/reference.md](docs/reference.md); the Spanish README is now a short summary.

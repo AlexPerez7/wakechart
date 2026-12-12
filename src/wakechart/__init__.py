@@ -1,2 +1,2 @@
 """wakechart: phase roadmaps reconstructed from git history."""
-__version__ = "0.3.0"
+__version__ = "0.4.0"
