@@ -613,10 +613,30 @@ def resolve(roadmap: dict, gitdata: dict, out=print) -> dict:
     return {"classified": len(owner), "total": len(commits), "unclassified": unclassified}
 
 
-STANDALONE_HEAD = (
-    '<!doctype html>\n<html lang="{lang}">\n<head>\n<meta charset="utf-8">\n'
-    '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
-    '<style>body{{margin:0}}[hidden]{{display:none!important}}</style>\n</head>\n<body>\n')
+FAVICON = ("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 144 144'%3E"
+           "%3Crect x='4' y='4' width='136' height='136' rx='32' fill='%230b1723'/%3E"
+           "%3Cpath d='M31 44h52M50 72h61M31 100h43' fill='none' stroke='%237cc6f2' stroke-width='12' stroke-linecap='round'/%3E"
+           "%3Cpath d='M94 24v96' fill='none' stroke='%23ff6b38' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E")
+DESCRIPTION_MAX = 200
+
+
+def standalone_head(project: dict, lang: str) -> str:
+    """Head of the standalone page. Every value from the roadmap is escaped."""
+    name = str(project.get("name") or "wakechart")
+    title = html.escape(f"{name} · roadmap")
+    desc = " ".join(str(project.get("summary") or project.get("subtitle") or "").split())
+    if len(desc) > DESCRIPTION_MAX:
+        desc = desc[:DESCRIPTION_MAX - 1].rstrip() + "…"
+    desc = html.escape(desc)
+    tags = [f"<title>{title}</title>", f'<meta property="og:title" content="{title}">',
+            '<meta property="og:type" content="website">', '<meta name="twitter:card" content="summary">']
+    if desc:
+        tags += [f'<meta name="description" content="{desc}">', f'<meta property="og:description" content="{desc}">']
+    tags.append(f'<link rel="icon" href="{FAVICON}">')
+    return (f'<!doctype html>\n<html lang="{html.escape(lang)}">\n<head>\n<meta charset="utf-8">\n'
+            '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
+            + "\n".join(tags) +
+            '\n<style>body{margin:0}[hidden]{display:none!important}</style>\n</head>\n<body>\n')
 
 
 def build(ws: Workspace, pid: str, out_dir: Path | None = None, index: bool = False, out=print) -> dict:
@@ -644,7 +664,7 @@ def build(ws: Workspace, pid: str, out_dir: Path | None = None, index: bool = Fa
     dest.mkdir(parents=True, exist_ok=True)
     lang = roadmap["project"].get("lang", "en")
     name = "index" if index else pid
-    write_text(dest / f"{name}.html", STANDALONE_HEAD.format(lang=lang) + page + "\n</body>\n</html>\n")
+    write_text(dest / f"{name}.html", standalone_head(roadmap["project"], lang) + page + "\n</body>\n</html>\n")
     write_text(dest / f"{pid}.fragment.html", page)
     save_json(dest / f"{pid}.bundle.json", bundle)
     out(f"{pid}: {stats['classified']}/{stats['total']} commits classified -> {dest / (name + '.html')}")

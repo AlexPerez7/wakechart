@@ -60,6 +60,27 @@ class WakechartTest(unittest.TestCase):
     def roadmap_path(self):
         return self.ws / "projects" / "demo" / "roadmap.json"
 
+    def test_page_has_escaped_metadata(self):
+        wake("-w", str(self.ws), "new", "demo", str(self.repo))
+        rp = self.roadmap_path()
+        rm = json.loads(rp.read_text(encoding="utf-8"))
+        rm["project"]["name"] = 'A "quoted" <b>name</b>'
+        rm["project"]["summary"] = 'Tracks <script>alert(1)</script> & "more". ' + "x" * 400
+        rp.write_text(json.dumps(rm), encoding="utf-8")
+        code, _, err = wake("-w", str(self.ws), "all", "demo")
+        self.assertEqual(code, 0, err)
+        page = (self.ws / "dist" / "demo.html").read_text(encoding="utf-8")
+        head = page.split("</head>")[0]
+        self.assertIn("<title>A &quot;quoted&quot; &lt;b&gt;name&lt;/b&gt; · roadmap</title>", head)
+        self.assertIn('<meta property="og:title" content="A &quot;quoted&quot;', head)
+        self.assertIn('<meta name="description" content="Tracks &lt;script&gt;alert(1)&lt;/script&gt; &amp;', head)
+        self.assertIn('<meta property="og:description"', head)
+        self.assertIn('<link rel="icon" href="data:image/svg+xml,', head)
+        self.assertNotIn("<script>alert(1)", head)
+        desc = head.split('<meta name="description" content="')[1].split('"')[0]
+        self.assertLessEqual(len(desc), 400)
+        self.assertTrue(desc.endswith("…"))
+
     def test_new_extract_build(self):
         self.assertEqual(wake("-w", str(self.ws), "new", "demo", str(self.repo))[0], 0)
         cfg = json.loads((self.ws / "projects" / "demo" / "project.json").read_text(encoding="utf-8"))
