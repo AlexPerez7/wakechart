@@ -564,13 +564,13 @@
    "id": "T032",
    "phase": "F7",
    "team": "core",
-   "status": "in_progress",
+   "status": "done",
    "priority": "low",
    "title": "Comando status y demo con otro proyecto (puntos 56 y 57)",
    "scope": "Comando wakechart status (solo lectura, sin red) con --strict y --json, y publicación del ejemplo de Spoon-Knife en /examples/spoon-knife de la demo, sin cambiar la portada.",
    "done_when": "status informa y falla con --strict cuando hay algo que revisar, y la demo publicada muestra el ejemplo.",
    "source": "docs/mejoras.md",
-   "verification": "Pasaron 37 pruebas. test_status_reports_without_writing_and_strict_fails_on_problems cubre extracción ausente, al día y desactualizada, commits sin clasificar, estimaciones vencidas (no las de entregables terminados ni las futuras), --strict, --json y que no escribe archivos. El ejemplo se construyó en local con los mismos pasos del workflow (clon de octocat/Spoon-Knife, --strict, 3/3 commits clasificados). Falta verificar el despliegue en Pages.",
+   "verification": "Pasaron 37 pruebas. test_status_reports_without_writing_and_strict_fails_on_problems cubre extracción ausente, al día y desactualizada, commits sin clasificar, estimaciones vencidas (no las de entregables terminados ni las futuras), --strict, --json y que no escribe archivos. El ejemplo se construyó en local con los mismos pasos del workflow (clon de octocat/Spoon-Knife, --strict, 3/3 commits clasificados). Tras el push, la demo se desplegó y https://alexperez7.github.io/wakechart/examples/spoon-knife/ responde 200 con el título «Spoon-Knife · roadmap»; la portada sigue siendo el roadmap de wakechart. El CI pasó en todos los jobs.",
    "commits": [
     "a57285c",
     "a0be513"

@@ -8,7 +8,7 @@ Los 24 hallazgos de esta revisión están marcados como resueltos. Las mejoras p
 
 Los puntos 25-41 vienen de una revisión de diseño y UX del visor (2026-11-30, sobre una captura del propio roadmap) y están resueltos en la fase F6 (T022-T027).
 
-Los puntos 42-57 vienen de una revisión de la presentación pública y la calidad (2026-12-12) y están planificados en la fase F7 (T028-T032).
+Los puntos 42-57 vienen de una revisión de la presentación pública y la calidad (2026-12-12) y están resueltos en la fase F7 (T028-T032).
 
 ## Bugs (reproducidos)
 
@@ -313,7 +313,7 @@ La barra lateral (`#brand`) y el título (`#pname`) muestran el mismo nombre.
 
 ## Presentación pública y calidad (revisión general)
 
-Revisión del 2026-12-12 (commit `d695da9`, versión 0.3.0) del README, `pyproject.toml`, la Action, el CI y el visor publicado. Planificados en la fase F7. Ordenada por impacto.
+Revisión del 2026-12-12 (commit `d695da9`, versión 0.3.0) del README, `pyproject.toml`, la Action, el CI y el visor publicado. Resueltos en la fase F7 (T028-T032). Ordenada por impacto.
 
 ### 42. El README no plantea el problema
 
@@ -420,6 +420,8 @@ La matriz excluye 3.9 en `ubuntu-latest`, y 3.9 ya no tiene soporte oficial.
 Idea de producto. Un `wakechart status` (o `doctor`) que resuma los commits sin clasificar, los entregables planificados con la estimación vencida y si la extracción está desactualizada. Útil para personas y agentes.
 
 ### 57. La demo muestra un solo proyecto
+
+**Resuelto en T032 (`a0be513`).** La demo publica el ejemplo de Spoon-Knife en `/examples/spoon-knife/`, construido en el CI a partir de otro repositorio. La portada sigue siendo el roadmap de wakechart, así que no se usó `--index`.
 
 La demo en vivo solo enseña el roadmap de wakechart, hecho por una persona.
 **Arreglo:** publicar también Spoon-Knife o un ejemplo con varios equipos, enlazados desde el índice (`--index`).
