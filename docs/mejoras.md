@@ -415,6 +415,8 @@ La matriz excluye 3.9 en `ubuntu-latest`, y 3.9 ya no tiene soporte oficial.
 
 ### 56. Comando de diagnóstico
 
+**Resuelto en T032 (`a57285c`).** `wakechart status [id]` informa de progreso, extracción desactualizada, commits sin clasificar y estimaciones vencidas, sin escribir ni usar la red. Admite `--strict` y `--json`, y las instrucciones para agentes lo usan como primer paso.
+
 Idea de producto. Un `wakechart status` (o `doctor`) que resuma los commits sin clasificar, los entregables planificados con la estimación vencida y si la extracción está desactualizada. Útil para personas y agentes.
 
 ### 57. La demo muestra un solo proyecto
