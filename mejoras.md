@@ -8,6 +8,8 @@ Los 24 hallazgos de esta revisión están marcados como resueltos. Las mejoras p
 
 Los puntos 25-41 vienen de una revisión de diseño y UX del visor (2026-11-30, sobre una captura del propio roadmap) y están resueltos en la fase F6 (T022-T027).
 
+Los puntos 42-57 vienen de una revisión de la presentación pública y la calidad (2026-12-12) y están pendientes de planificar.
+
 ## Bugs (reproducidos)
 
 ### 1. Los commits se ordenan como texto, no por instante real
@@ -308,3 +310,86 @@ La barra lateral (`#brand`) y el título (`#pname`) muestran el mismo nombre.
 
 `openItem` abre un modal; para ver otro entregable hay que cerrarlo.
 **Arreglo:** panel lateral que deja el Gantt visible y permite pasar de un entregable a otro.
+
+## Presentación pública y calidad (revisión general)
+
+Revisión del 2026-12-12 (commit `d695da9`, versión 0.3.0) del README, `pyproject.toml`, la Action, el CI y el visor publicado. Pendiente de planificar. Ordenada por impacto.
+
+### 42. El README no plantea el problema
+
+El titular dice qué hace la herramienta, pero no para quién ni por qué. El visitante tiene que deducirlo.
+**Arreglo:** una frase antes de «What you get» / «Qué incluye». Por ejemplo: «Your Git history already records what shipped; wakechart turns it into a roadmap you don't have to keep in sync by hand, and your AI agent keeps it current.»
+
+### 43. Sin badges
+
+No hay indicadores de versión en PyPI, estado del CI, licencia ni versiones de Python.
+**Arreglo:** una fila de badges bajo los enlaces de la cabecera, en los dos README.
+
+### 44. Viñetas repetidas en «What you get»
+
+«Ready to share» y «A portable result» dicen casi lo mismo (igual en el README en español).
+**Arreglo:** fusionarlas y dejar 6 viñetas.
+
+### 45. La Action se recomienda con `@main`
+
+El README usa `uses: AlexPerez7/wakechart@main`, así que cualquier cambio en `main` llega a los usuarios sin aviso.
+**Arreglo:** recomendar `@v0.3.0` o mantener una etiqueta móvil `v0` que se actualice en cada versión (puede hacerlo `publish.yml`).
+
+### 46. El README en español está incompleto y desordenado
+
+Remite al inglés para comandos, Action y agentes, pero incluye párrafos técnicos sueltos (`merges`, `session_scope`, ruta crítica, versiones) antes del ejemplo.
+**Arreglo:** traducirlo entero o reducirlo a propuesta + instalación + inicio rápido + ejemplo, y llevar los detalles a la referencia (punto 47).
+
+### 47. El README en inglés mezcla guía y referencia
+
+Tiene 222 líneas. Comandos, formato de archivos, merges, importación de GitHub y reconstrucción de fechas son referencia.
+**Arreglo:** dejar en el README la propuesta, la demo, la instalación, el inicio rápido y los agentes. Mover la referencia a `docs/` con enlaces desde el README.
+
+### 48. Falta el «antes y después» en el inicio rápido
+
+El inicio rápido termina con todos los commits en «Unsorted history» y la petición al agente, sin mostrar el resultado.
+**Arreglo:** una línea o captura que muestre el roadmap ya organizado por el agente.
+
+### 49. Metadatos de PyPI incompletos
+
+La `description` de `pyproject.toml` no coincide con el titular del README. Faltan los classifiers de versiones de Python y `Operating System :: OS Independent`, y las URLs `Documentation`/`Demo` y `Changelog`.
+**Arreglo:** alinear la descripción con el titular y añadir los classifiers y las URLs.
+
+### 50. La página publicada no tiene metadatos
+
+`template.html` no tiene favicon, `meta description` ni etiquetas Open Graph. Un enlace de Pages (incluida la demo) se comparte sin vista previa.
+**Arreglo:** favicon en línea (SVG del logo), `meta description` y `og:title`/`og:description` generados con el nombre del proyecto. Los valores deben pasar por el escapado.
+
+### 51. Faltan archivos habituales del repositorio
+
+No hay `CHANGELOG.md` (ya hay cuatro versiones) ni plantillas de issues. Este archivo está en la raíz, en español, y casi todo está resuelto.
+**Arreglo:** `CHANGELOG.md` con las versiones 0.1.0–0.3.0, `.github/ISSUE_TEMPLATE/` y mover `mejoras.md` a `docs/` actualizando la referencia de `AGENTS.md`.
+
+### 52. `GH_TOKEN` no está documentado
+
+`github_get` acepta `GITHUB_TOKEN` o `GH_TOKEN`, pero el README solo menciona el primero.
+**Arreglo:** mencionar los dos.
+
+### 53. Las comprobaciones del visor no corren en CI
+
+`tests/viewer_checks.js` necesita `WAKECHART_TEST_CHROMIUM`. El CI no la define, así que el test se omite y solo se comprueba que el script parsea.
+**Arreglo:** en el job de Ubuntu, apuntar `WAKECHART_TEST_CHROMIUM` al Chrome preinstalado del runner y ejecutar la suite.
+
+### 54. La importación de GitHub se corta en silencio
+
+`GITHUB_MAX_PAGES = 10` limita a 1000 milestones o issues sin avisar, y el final se detecta con `len(chunk) < 100`.
+**Arreglo:** warning al llegar al tope. Opcionalmente, seguir la cabecera `Link`.
+
+### 55. Python 3.9 no se prueba en Linux
+
+La matriz excluye 3.9 en `ubuntu-latest`, y 3.9 ya no tiene soporte oficial.
+**Arreglo:** subir el mínimo a 3.10, o probar 3.9 en Linux con un contenedor.
+
+### 56. Comando de diagnóstico
+
+Idea de producto. Un `wakechart status` (o `doctor`) que resuma los commits sin clasificar, los entregables planificados con la estimación vencida y si la extracción está desactualizada. Útil para personas y agentes.
+
+### 57. La demo muestra un solo proyecto
+
+La demo en vivo solo enseña el roadmap de wakechart, hecho por una persona.
+**Arreglo:** publicar también Spoon-Knife o un ejemplo con varios equipos, enlazados desde el índice (`--index`).
